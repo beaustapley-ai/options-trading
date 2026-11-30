@@ -612,6 +612,15 @@ a.btn.is-wait { opacity: .6; cursor: progress; }
 .pg-charts.one { grid-template-columns: 1fr; }
 .pg-chart { position: relative; height: 250px; }
 .pg-chart-title { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+/* This period's three goals over each chart, readable without hovering (build 2026-11-26). */
+.pg-goals { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 8px; font-size: 12px; }
+.pg-goals .pg-g { white-space: nowrap; }
+.pg-goals .pg-g b { font-family: var(--mono); font-weight: 600; }
+.pg-goals .pg-g .pos { color: var(--pos); } .pg-goals .pg-g .neg { color: var(--neg); }
+.pg-goals .pg-when { color: var(--muted); }
+/* Grid items shrink to the screen rather than to their longest line. */
+.pg-charts > div { min-width: 0; }
+@media (max-width: 760px) { .pg-goals .pg-g { white-space: normal; } }
 input.pg-rate { width: 86px; }
 @media (max-width: 760px) {
   .pg-charts { grid-template-columns: 1fr; }
@@ -2319,8 +2328,10 @@ body.ch-side-off #chListToggle { opacity: .7; }
       <div class="panel-body">
         <div class="pg-charts" id="pgCharts">
           <div id="pgChartPremWrap"><p class="pg-chart-title">Premium each period against the three targets</p>
+            <p class="pg-goals" id="pgGoalsPrem"></p>
             <div class="pg-chart"><canvas id="canvas_pgPremium"></canvas></div></div>
           <div id="pgChartValWrap"><p class="pg-chart-title">Value against what the deposits would be at each rate</p>
+            <p class="pg-goals" id="pgGoalsVal"></p>
             <div class="pg-chart"><canvas id="canvas_pgValue"></canvas></div></div>
         </div>
         <p class="hint" id="pgChartNote" style="margin:8px 0 0"></p>
@@ -10944,9 +10955,17 @@ function progressWeeks(ahead) {
 
 /* The weeks, gathered into months or years when asked. */
 function progressPeriods(grain, ahead) {
-  var weeks = progressWeeks(ahead);
+  /*
+   * Worked out at least a year ahead whatever "Look ahead" says, so the month
+   * or year we are in always has its WHOLE goal (build 2026-11-26); periods
+   * past the look-ahead are dropped at the end.
+   */
+  var weeks = progressWeeks(Math.max(ahead || 0, 53));
+  var lastActual = 0;
+  weeks.forEach(function (w) { if (w.earned !== null) lastActual = w.n; });
+  var cut = lastActual + (ahead || 0);
   if (grain === 'week') {
-    return weeks.map(function (w) {
+    return weeks.filter(function (w) { return w.n <= cut; }).map(function (w) {
       return { label: 'Week ' + w.n, start: w.start, fri: w.fri, weeks: 1, first: w.n, lastN: w.n, state: w.state,
                flow: w.flow, earned: w.earned, value: w.value, working: w.working,
                premT: w.premT.slice(), valT: w.valT.slice() };
@@ -10970,8 +10989,11 @@ function progressPeriods(grain, ahead) {
     if (w.earned !== null) { cur.earned = (cur.earned || 0) + w.earned; cur.value = w.value; }
     for (var i = 0; i < 3; i++) { cur.premT[i] += w.premT[i]; cur.valT[i] = w.valT[i]; }
   });
+  out = out.filter(function (p) { return p.first <= cut; });
   out.forEach(function (p) {
     p.state = p.states.now ? 'now' : p.states.done ? 'done' : 'ahead';
+    p.fullPremT = p.premT.slice();   // the whole period's goal, before "so far" trims it
+    p.fullValT = p.valT.slice();
     // A period partly ahead: its premium target counts only the weeks that have actuals.
     if (p.state !== 'ahead' && p.states.ahead) {
       var ws = weeks.filter(function (w) { return w.n >= p.first && w.n <= p.lastN && w.earned !== null; });
@@ -11061,6 +11083,26 @@ function renderProgress() {
   $('#pgChartValWrap').hidden = !showV;
   $('#pgCharts').classList.toggle('one', !(showP && showV));
   renderProgressCharts(shown, showP, showV);
+  // The goals for the period we are in, above each chart.
+  var whenTxt = grain === 'week' ? 'Week ' + now.first + ' (to ' + fmtDate(now.fri) + ')' : now.label;
+  var goalLine = function (host, field, actual, decimals, actualLbl, fullField) {
+    host.innerHTML = '';
+    host.appendChild(el('span', { class: 'pg-when', text: whenTxt + ' goal' + (now.state === 'now' ? '' : ' (last finished)') + ':' }));
+    PG_SCEN.forEach(function (sc, i) {
+      var t = now[field][i];
+      host.appendChild(el('span', { class: 'pg-g' }, [
+        el('span', { class: 'pg-dot', style: 'background:' + (sc.colour || themeColor('accent')) }),
+        sc.label + ' ', el('b', { text: decimals ? money(t) : pgMoney0(t) }),
+        actual === null ? null : el('span', { class: actual - t >= 0 ? 'pos' : 'neg', text: ' ' + pgDiff(actual - t, decimals) }),
+        now.partial && now[fullField] ? el('span', { class: 'pg-when', text: ' to date \u00b7 ' + (decimals ? money(now[fullField][i]) : pgMoney0(now[fullField][i])) +
+          ' for the ' + (grain === 'year' ? 'year' : 'month') }) : null
+      ]));
+    });
+    if (actual !== null) host.appendChild(el('span', { class: 'pg-g' }, [actualLbl + ' ', el('b', { text: decimals ? signedMoney(actual) : pgMoney0(actual) }),
+      now.state === 'now' ? el('span', { class: 'pg-when', text: ' so far' }) : null]));
+  };
+  if (showP) goalLine($('#pgGoalsPrem'), 'premT', now.earned, 2, 'Earned', 'fullPremT');
+  if (showV) goalLine($('#pgGoalsVal'), 'valT', now.value, 0, 'Value', 'fullValT');
   $('#pgChartNote').textContent = shown.length < periods.length
     ? 'Charts run to ' + shown[shown.length - 1].label + '; the table goes on to ' + periods[periods.length - 1].label + '.' : '';
 
@@ -11139,10 +11181,11 @@ function renderProgressCharts(periods, showP, showV) {
   ['pgPremium', 'pgValue'].forEach(function (k) { if (S.charts[k]) { S.charts[k].destroy(); delete S.charts[k]; } });
   if (typeof Chart === 'undefined' || !periods.length) return;
   var accent = themeColor('accent'), text = themeColor('text'), muted = themeColor('muted'), pos = themeColor('pos'), neg = themeColor('neg');
-  var labels = periods.map(function (p) { return p.label.replace('Week ', 'W'); });
+  // Dates on the axis (build 2026-11-26): a week is shown by its Friday; months and years by name.
+  var labels = periods.map(function (p) { return p.weeks === 1 ? fmtDate(p.fri) : p.label; });
   var lines = function (field) {
     return PG_SCEN.map(function (sc, i) {
-      return { type: 'line', label: sc.label, data: periods.map(function (p) { return p[field][i]; }),
+      return { type: 'line', label: sc.label, $goal: i, data: periods.map(function (p) { return p[field][i]; }),
         borderColor: sc.colour || accent, backgroundColor: sc.colour || accent, borderWidth: sc.key === 'base' ? 2 : 1.5,
         borderDash: sc.key === 'base' ? [] : [5, 4], pointRadius: 0, pointHoverRadius: 4, tension: 0.15, fill: false, order: 1 };
     });
@@ -11157,7 +11200,15 @@ function renderProgressCharts(periods, showP, showV) {
             title: function (items) { var p = periods[items[0].dataIndex]; return p.label + ' · ends ' + fmtDate(p.fri); },
             label: function (c) {
               if (c.parsed.y === null || c.parsed.y === undefined) return null;
-              return c.dataset.label + ' ' + (title === 'premium' ? money(c.parsed.y) : pgMoney0(c.parsed.y));
+              var p = periods[c.dataIndex];
+              var actual = title === 'premium' ? p.earned : p.value;
+              var fmt = function (v) { return title === 'premium' ? money(v) : pgMoney0(v); };
+              // Each goal with how far the actual is over or under it.
+              if (c.dataset.$goal !== undefined && actual !== null && actual !== undefined) {
+                return c.dataset.label + ' goal ' + fmt(c.parsed.y) + '  (' + pgDiff(actual - c.parsed.y, title === 'premium' ? 2 : 0) + ')';
+              }
+              return (c.dataset.$goal !== undefined ? c.dataset.label + ' goal ' : c.dataset.label + ' ') + fmt(c.parsed.y) +
+                (c.dataset.$goal === undefined && p.state === 'now' ? ' so far' : '');
             }
           }
         })
@@ -11176,8 +11227,9 @@ function renderProgressCharts(periods, showP, showV) {
       type: 'bar', data: { labels: labels, datasets: [bars].concat(lines('premT')) }, options: opts('premium') });
   }
   if (showV && $('#canvas_pgValue')) {
-    var actual = { type: 'line', label: 'Value', data: periods.map(function (p) { return p.value; }), order: 0,
-      borderColor: text, backgroundColor: text, borderWidth: 2.5, pointRadius: periods.length > 60 ? 0 : 2.5, pointHoverRadius: 5,
+    // Thin and drawn under the goal lines (build 2026-11-26): at 2.5px with dots it hid them.
+    var actual = { type: 'line', label: 'Value', data: periods.map(function (p) { return p.value; }), order: 3,
+      borderColor: text, backgroundColor: text, borderWidth: 1.25, pointRadius: 0, pointHoverRadius: 4,
       tension: 0.1, fill: false, spanGaps: false };
     S.charts.pgValue = new Chart($('#canvas_pgValue').getContext('2d'), {
       type: 'line', data: { labels: labels, datasets: lines('valT').concat([actual]) }, options: opts('value') });
