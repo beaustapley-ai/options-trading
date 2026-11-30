@@ -587,6 +587,25 @@ a.btn.is-wait { opacity: .6; cursor: progress; }
 .dual-line .mini-prog { gap: 6px; }
 /* Inside a flex line the bar would shrink to nothing: give it a fixed track. */
 .dual-line .mini-prog-bar { flex: 0 0 60px; }
+/*
+ * Progress tracker (build 2026-11-24): the calculator's three rates saved as
+ * weekly and monthly targets on the Goals tab, each read against the actual.
+ */
+#progressTable td .pg-amt { white-space: nowrap; }
+#progressTable td .pg-pct { font-size: 11px; white-space: nowrap; margin-top: 2px; }
+#progressTable td .pg-pct.pos { color: var(--pos); }
+#progressTable td .pg-pct.neg { color: var(--neg); }
+#progressTable td .pg-sub { font-size: 11px; color: var(--muted); white-space: nowrap; margin-top: 2px; }
+#progressTable tr.is-current td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+#progressTable tr.is-current td:first-child { font-weight: 600; }
+#progressTable tr.is-ahead td { color: var(--muted); }
+#progressTable .scen-dot, #pgTiles .scen-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+#pgTiles { margin: 0 0 14px; }
+#pgTiles .tile-value.pos { color: var(--pos); }
+#pgTiles .tile-value.neg { color: var(--neg); }
+#pgNewMoney { margin: 0 0 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+#pgNewMoney .btn { margin-left: auto; }
+.pg-chart { position: relative; height: 240px; margin-bottom: 14px; }
 
 /* ----------------------------------------------------------------- modal */
 .modal-backdrop {
@@ -2015,6 +2034,58 @@ body.ch-side-off #chListToggle { opacity: .7; }
       </div>
     </div>
 
+    <!--
+      Progress (build 2026-11-24): the Calculator's three rates -- Conservative,
+      Base and Optimistic -- saved as a week-by-week (and month-by-month)
+      tracker, up to five years out, with the actual Value read against each.
+      Saved from the Calculator. When more money goes in, "Update for new money"
+      projects the same plan again from today and the old weekly targets go.
+    -->
+    <div class="panel" id="progressPanel">
+      <div class="panel-head">
+        <h2>Progress</h2>
+        <span class="panel-sub" id="progressSub"></span>
+      </div>
+      <div class="filterbar" id="pgBar" style="padding:12px 15px 0;margin:0">
+        <div class="field">
+          <label>Show</label>
+          <select id="pgGrain">
+            <option value="week" selected>Week by week</option>
+            <option value="month">Month by month</option>
+          </select>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn" id="btnPgUpdate" title="Project the same three rates again from today’s Value. The current weekly targets are erased.">Update for new money</button>
+        <button class="btn btn-ghost" id="btnPgClear" title="Remove the saved tracker">Clear</button>
+      </div>
+      <div class="panel-body">
+        <div id="pgEmpty" class="empty" style="padding:18px">
+          No progress tracker yet. On the Calculator, set your weekly return and the Conservative and Optimistic
+          rates, then press <b>Save as progress tracker</b> — every week (up to five years) is saved here with
+          all three targets.
+          <div style="margin-top:12px"><button class="btn btn-primary" id="btnPgGoCalc">Open the Calculator</button></div>
+        </div>
+        <div id="pgContent" hidden>
+          <div class="notice warn" id="pgNewMoney" hidden></div>
+          <div class="tiles" id="pgTiles"></div>
+          <div class="pg-chart"><canvas id="canvas_progress"></canvas></div>
+          <p class="hint" id="pgChartNote" style="margin:-8px 0 4px"></p>
+        </div>
+      </div>
+      <div class="table-wrap tall" id="pgTableWrap" hidden>
+        <table class="data" id="progressTable">
+          <thead><tr>
+            <th>Period</th><th>Ends</th>
+            <th class="num" title="Value (cash + assigned shares at cost) at the end of the period; Balance (shares at the market) under it when shares are held">Actual</th>
+            <th class="num" title="Conservative rate: the target, and the actual Value against it"><span class="scen-dot" style="background:#e08a3c"></span>Conservative</th>
+            <th class="num" title="Base rate: the target, and the actual Value against it">Base</th>
+            <th class="num" title="Optimistic rate: the target, and the actual Value against it"><span class="scen-dot" style="background:#3ec27f"></span>Optimistic</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="goal-grid" id="goalGrid"></div>
   </section>
 
@@ -2189,6 +2260,7 @@ body.ch-side-off #chListToggle { opacity: .7; }
         </div>
         <div class="spacer"></div>
         <button class="btn" id="btnSeedYears" title="Save the calendar year-end balances as targets you can then edit">Save year-end targets</button>
+        <button class="btn" id="btnSaveProgress" title="Save all three rates week by week (up to 5 years) as the Progress tracker on the Goals tab. Replaces the one saved before.">Save as progress tracker</button>
       </div>
       <div class="table-wrap tall">
         <table class="data" id="projTable">
@@ -4169,6 +4241,7 @@ function start() {
     S.report = data.report;
     S.goals = data.goals;
     S.yearTargets = data.yearTargets;
+    S.progress = data.progress || null;
     S.rateContext = { windows: data.rateWindows || [] };
     S.trades = data.trades;
     S.cash = data.cash || [];
@@ -4246,6 +4319,7 @@ function renderAll() {
   renderWatchlist();
   renderGoals();
   renderYearTargets();
+  renderProgress();
   renderSettings();
   renderViewPicker();
   fillSymbolPickers();
@@ -4367,6 +4441,7 @@ function wireChrome() {
   $('#btnNewGoal').addEventListener('click', function () { openGoalModal(null); });
   $('#btnAddYear').addEventListener('click', addYearTarget);
   $('#btnSeedFromCalc').addEventListener('click', seedYearTargetsNow);
+  wireProgress();
 
   // Rules
   wireRules();
@@ -7651,7 +7726,7 @@ function loadQuotes(symbols) {
     if (!res || !res.ok) return;
     (symbols || []).forEach(function (sym) { S.quotes[sym] = res.quotes[sym] || { price: null }; });
     renderOpenPositions();
-    renderHeaderFigures(); renderHoldings(); paintYearBalances();
+    renderHeaderFigures(); renderHoldings(); paintYearBalances(); paintProgressBalance();
     if (S.viewerData) { paintViewerItm(S.viewerData); paintViewerResearch(S.viewerData); }
   }, function () { needQuotes._busy = false; });
 }
@@ -10701,6 +10776,362 @@ function seedYearTargetsNow() {
   });
 }
 
+/* =================================================================== progress
+ *
+ * Build 2026-11-24. The Calculator's three rates saved as a tracker: every
+ * week (up to five years) has a Conservative, a Base and an Optimistic target,
+ * and the actual Value at the end of the week is read against all three. The
+ * month view is the same weeks gathered by the month they start in -- a
+ * month's target is its last week's, never a separate calculation.
+ *
+ * Actuals come from the ledger the page already holds
+ * (S.report.series.balanceOverTime), so a saved trade moves them at once. The
+ * week still running reads today's Value ("so far"); weeks not reached yet
+ * have no actual.
+ */
+var PG_SCEN = [
+  { key: 'low', rate: 'conservative', label: 'Conservative', colour: '#e08a3c' },
+  { key: 'base', rate: 'base', label: 'Base', colour: null },
+  { key: 'high', rate: 'optimistic', label: 'Optimistic', colour: '#3ec27f' }
+];
+
+function pgAddDays(iso, n) {
+  var d = new Date(iso + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return isoDateC(d);
+}
+
+/* The account's Value at the end of a day, off the ledger. */
+function pgValueAt(iso) {
+  var series = (S.report && S.report.series && S.report.series.balanceOverTime) || [];
+  var v = null;
+  for (var i = 0; i < series.length; i++) {
+    if (String(series[i].date) > iso) break;
+    v = series[i].balance;
+  }
+  return v === null ? 0 : v;
+}
+
+function pgValueNow() {
+  var m = (S.report && S.report.metrics) || {};
+  return m.value !== undefined ? m.value : (m.balance || 0);
+}
+
+/* The weeks, or the months they make, each with its three targets and its actual. */
+function progressPeriods(grain) {
+  var data = S.progress || {};
+  var rows = data.rows || [];
+  var today = todayIso();
+  var periods = [];
+  if (grain === 'month') {
+    var cur = null;
+    rows.forEach(function (r) {
+      var key = r.start.slice(0, 7);
+      if (!cur || cur.key !== key) {
+        var d = new Date(r.start + 'T00:00:00');
+        cur = { key: key, label: MONTH_SHORT_C[d.getMonth()] + ' ' + d.getFullYear(), start: r.start, weeks: 0, contribution: 0 };
+        periods.push(cur);
+      }
+      cur.weeks++;
+      cur.contribution += r.contribution || 0;
+      cur.end = pgAddDays(r.start, 6);
+      cur.fri = pgAddDays(r.start, 4);
+      cur.low = r.low; cur.base = r.base; cur.high = r.high;
+      cur.lastWeek = r.n;
+    });
+  } else {
+    rows.forEach(function (r) {
+      periods.push({ key: 'w' + r.n, label: 'Week ' + r.n, start: r.start, end: pgAddDays(r.start, 6), fri: pgAddDays(r.start, 4), weeks: 1,
+                     contribution: r.contribution || 0, low: r.low, base: r.base, high: r.high, lastWeek: r.n });
+    });
+  }
+  var marketAt = data.marketAt || {};
+  periods.forEach(function (p) {
+    p.state = today > p.end ? 'done' : today >= p.start ? 'now' : 'ahead';
+    if (p.state === 'done') {
+      p.actual = pgValueAt(p.end);
+      p.balance = marketAt[p.end] !== undefined ? marketAt[p.end] : p.actual;
+    } else if (p.state === 'now') {
+      p.actual = pgValueNow();
+      var mb = marketBalanceNow();
+      p.balance = mb.value === null || mb.value === undefined ? p.actual : mb.value;
+    } else {
+      p.actual = null; p.balance = null;
+    }
+  });
+  return periods;
+}
+
+/* Money put in since the tracker was saved, beyond the contributions it planned. */
+function pgNewMoney() {
+  var data = S.progress || {};
+  var plan = data.plan;
+  if (!plan) return 0;
+  var savedOn = plan.savedOn || String(plan.savedAt || '').slice(0, 10);
+  var today = todayIso();
+  var deposited = (S.cash || []).reduce(function (a, c) {
+    var d = String(c.date || '').slice(0, 10);
+    return c.type === 'DEPOSIT' && d > savedOn && d <= today ? a + Math.abs(Number(c.amount) || 0) : a;
+  }, 0);
+  var planned = (data.rows || []).reduce(function (a, r) {
+    return r.start <= today && pgAddDays(r.start, 6) > savedOn ? a + (r.contribution || 0) : a;
+  }, 0);
+  return Math.round((deposited - planned) * 100) / 100;
+}
+
+function pgRateText(plan) {
+  var r = plan.rates || {};
+  return pct(r.conservative, 2) + ' / ' + pct(r.base, 2) + ' / ' + pct(r.optimistic, 2) + ' a week';
+}
+
+var PG_FREQ = { Week: 'week', Biweekly: '2 weeks', Month: 'month', Quarter: 'quarter', Year: 'year' };
+
+function renderProgress() {
+  var panel = $('#progressPanel');
+  if (!panel) return;
+  var data = S.progress || {};
+  var plan = data.plan;
+  var rows = data.rows || [];
+  var empty = !plan || !rows.length;
+
+  $('#pgEmpty').hidden = !empty;
+  $('#pgContent').hidden = empty;
+  $('#pgTableWrap').hidden = empty;
+  $('#btnPgUpdate').hidden = empty;
+  $('#btnPgClear').hidden = empty;
+  $('#pgBar').hidden = empty;
+  if (empty) {
+    $('#progressSub').textContent = 'Nothing saved yet';
+    if (S.charts.progress) { S.charts.progress.destroy(); delete S.charts.progress; }
+    return;
+  }
+
+  var parts = ['Saved ' + fmtDate(plan.savedOn || String(plan.savedAt || '').slice(0, 10)),
+    'from ' + money(plan.startingBalance, 0), pgRateText(plan)];
+  if (plan.contribution) parts.push('+' + money(plan.contribution, 0) + ' every ' + (PG_FREQ[plan.contributionFrequency] || 'week'));
+  parts.push(plan.weeks + ' weeks, to ' + fmtDate(plan.endDate ? pgAddDays(plan.endDate, -2) : ''));
+  $('#progressSub').textContent = parts.join(' · ');
+
+  var grain = $('#pgGrain').value || 'week';
+  var periods = progressPeriods(grain);
+
+  // ---- new money since it was saved
+  var extra = pgNewMoney();
+  var nm = $('#pgNewMoney');
+  nm.innerHTML = '';
+  nm.hidden = !(extra >= 1);
+  if (extra >= 1) {
+    nm.appendChild(el('span', {}, ['You have put in ', el('b', { text: money(extra, 0) }),
+      ' more than this plan expected since ' + fmtDate(plan.savedOn) + '. Update it to project the same three rates from today’s Value (' +
+      money(pgValueNow(), 0) + ').']));
+    nm.appendChild(el('button', { class: 'btn btn-primary', type: 'button', text: 'Update for new money', onClick: updateProgressNow }));
+  }
+
+  // ---- the period we are in (or the last one, once the plan has run out)
+  var now = periods.filter(function (p) { return p.state === 'now'; })[0] ||
+            periods.filter(function (p) { return p.state === 'done'; }).pop() || periods[0];
+  var tiles = $('#pgTiles');
+  tiles.innerHTML = '';
+  var heldShares = now.balance !== null && Math.abs((now.balance || 0) - (now.actual || 0)) >= 0.01;
+  tiles.appendChild(el('div', { class: 'tile' }, [
+    el('div', { class: 'tile-label', text: (now.state === 'now' ? 'This ' : '') + (grain === 'month' ? 'month' : 'week') + ' · ' + now.label }),
+    el('div', { class: 'tile-value', text: now.actual === null ? '—' : money(now.actual, 0) }),
+    el('div', { class: 'tile-sub', 'data-pg-bal': now.state === 'now' ? 'tile' : null,
+      text: now.actual === null ? 'not started' : 'Value' + (now.state === 'now' ? ' so far' : ' at ' + fmtDate(now.fri)) +
+        (heldShares ? ' · balance ' + money(now.balance, 0) : '') })
+  ]));
+  PG_SCEN.forEach(function (sc) {
+    var target = now[sc.key];
+    var p = now.actual !== null && target ? now.actual / target : null;
+    var diff = now.actual !== null ? now.actual - target : null;
+    tiles.appendChild(el('div', { class: 'tile', title: sc.label + ' rate ' + pct((plan.rates || {})[sc.rate], 2) + ' a week' }, [
+      el('div', { class: 'tile-label' }, [sc.colour ? el('span', { class: 'scen-dot', style: 'background:' + sc.colour }) : null,
+        sc.label + ' · ' + pct((plan.rates || {})[sc.rate], 2) + '/wk']),
+      el('div', { class: 'tile-value' + (p === null ? '' : p >= 1 ? ' pos' : ' neg'), text: p === null ? '—' : pct(p, 1) }),
+      el('div', { class: 'tile-sub', text: 'target ' + money(target, 0) +
+        (diff === null ? '' : ' · ' + (diff >= 0 ? 'ahead by ' : 'behind by ') + money(Math.abs(diff), 0)) })
+    ]));
+  });
+
+  /*
+   * The chart runs from the start to a little past the period we are in, so
+   * the actual line is not a speck at the left of a five-year curve. The
+   * table below still goes all the way to the end.
+   */
+  var nowIdx = periods.indexOf(now);
+  var ahead = grain === 'month' ? 3 : 8, least = grain === 'month' ? 12 : 26;
+  var shown = periods.slice(0, Math.min(periods.length, Math.max(least, nowIdx + 1 + ahead)));
+  renderProgressChart(shown);
+  $('#pgChartNote').textContent = shown.length < periods.length
+    ? 'Chart: ' + shown[0].label + ' to ' + shown[shown.length - 1].label + ' (the table runs to ' + periods[periods.length - 1].label + ')'
+    : '';
+
+  // ---- the table
+  var body = $('#progressTable tbody');
+  body.innerHTML = '';
+  var currentRow = null;
+  periods.forEach(function (p) {
+    var showBal = p.balance !== null && p.actual !== null && Math.abs(p.balance - p.actual) >= 0.01;
+    var actualCell = p.actual === null ? el('td', { class: 'num muted', text: '—' })
+      : el('td', { class: 'num', title: p.state === 'now' ? 'Today, with the ' + (grain === 'month' ? 'month' : 'week') + ' still running'
+          : 'Value at the end of the week of ' + fmtDate(p.fri) }, [
+          el('div', { class: 'pg-amt', text: money(p.actual, 0) }),
+          showBal || p.state === 'now' ? el('div', { class: 'pg-sub', 'data-pg-bal': p.state === 'now' ? 'row' : null,
+            text: p.state === 'now' ? (showBal ? 'so far · bal ' + money(p.balance, 0) : 'so far') : 'bal ' + money(p.balance, 0) }) : null
+        ]);
+    var cells = [
+      el('td', { title: p.weeks > 1 ? p.weeks + ' weeks (weeks ' + (p.lastWeek - p.weeks + 1) + '–' + p.lastWeek + ')' : 'Week of ' + fmtDate(p.start),
+                 text: p.label }),
+      el('td', { title: 'Trading week ends Friday ' + fmtDate(p.fri) + '; anything dated through Sunday counts', text: fmtDate(p.fri) }),
+      actualCell
+    ];
+    PG_SCEN.forEach(function (sc) {
+      var t = p[sc.key];
+      var kids = [el('div', { class: 'pg-amt', text: money(t, 0) })];
+      if (p.actual !== null && t) {
+        var r = p.actual / t;
+        kids.push(el('div', { class: 'pg-pct ' + (r >= 1 ? 'pos' : 'neg'),
+          title: 'Value ' + money(p.actual) + ' is ' + pct(r) + ' of the ' + sc.label + ' target ' + money(t) +
+            ' (' + signedMoney(p.actual - t) + ')' + (showBal ? '; Balance ' + pct(p.balance / t) : ''),
+          text: pct(r, 1) }));
+      }
+      cells.push(el('td', { class: 'num' }, kids));
+    });
+    var tr = el('tr', { class: p.state === 'now' ? 'is-current' : p.state === 'ahead' ? 'is-ahead' : '' }, cells);
+    if (p.state === 'now' || (!currentRow && p === now)) currentRow = tr;
+    body.appendChild(tr);
+  });
+  // Bring the period we are in into view, a few rows down from the top.
+  var wrap = $('#pgTableWrap');
+  if (currentRow && wrap) {
+    setTimeout(function () {
+      var head = wrap.querySelector('thead');
+      wrap.scrollTop = Math.max(0, currentRow.offsetTop - (head ? head.offsetHeight : 0) - currentRow.offsetHeight * 2);
+    }, 0);
+  }
+}
+
+/* The three targets as lines and the actual Value over them. */
+function renderProgressChart(periods) {
+  if (S.charts.progress) { S.charts.progress.destroy(); delete S.charts.progress; }
+  var canvas = $('#canvas_progress');
+  if (!canvas || !periods.length || typeof Chart === 'undefined') return;
+  var accent = themeColor('accent');
+  var text = themeColor('text');
+  var muted = themeColor('muted');
+  var datasets = PG_SCEN.map(function (sc) {
+    return {
+      label: sc.label, data: periods.map(function (p) { return p[sc.key]; }),
+      borderColor: sc.colour || accent, backgroundColor: sc.colour || accent,
+      borderWidth: sc.key === 'base' ? 2 : 1.5, borderDash: sc.key === 'base' ? [] : [5, 4],
+      pointRadius: 0, pointHoverRadius: 4, tension: 0.15, fill: false
+    };
+  });
+  datasets.push({
+    label: 'Actual (Value)', data: periods.map(function (p) { return p.actual; }),
+    borderColor: text, backgroundColor: text, borderWidth: 2.5,
+    pointRadius: periods.length > 80 ? 0 : 2.5, pointHoverRadius: 5, tension: 0.1, fill: false, spanGaps: false
+  });
+  S.charts.progress = new Chart(canvas.getContext('2d'), {
+    type: 'line',
+    data: { labels: periods.map(function (p) { return p.label.replace('Week ', 'W'); }), datasets: datasets },
+    options: baseOptions({
+      plugins: {
+        legend: { display: true, labels: { color: muted, boxWidth: 14, font: { size: 11 } } },
+        tooltip: Object.assign(baseOptions().plugins.tooltip, {
+          displayColors: true,
+          callbacks: {
+            title: function (items) { var p = periods[items[0].dataIndex]; return p.label + ' · ends ' + fmtDate(p.fri); },
+            label: function (c) {
+              if (c.parsed.y === null || c.parsed.y === undefined) return null;
+              var p = periods[c.dataIndex];
+              if (c.datasetIndex === 3) return 'Actual ' + money(c.parsed.y, 0) + (p.state === 'now' ? ' (so far)' : '');
+              return c.dataset.label + ' ' + money(c.parsed.y, 0) + (p.actual !== null && c.parsed.y ? ' · ' + pct(p.actual / c.parsed.y, 1) : '');
+            }
+          }
+        })
+      },
+      scales: Object.assign(baseOptions().scales, {
+        y: Object.assign(baseOptions().scales.y, {
+          ticks: { color: muted, font: { size: 11 }, padding: 8, callback: moneyTick }
+        })
+      })
+    })
+  });
+}
+
+/* Live quotes move the Balance of the period still running; repaint just that. */
+function paintProgressBalance() {
+  var nodes = $$('[data-pg-bal]');
+  if (!nodes.length) return;
+  var mb = marketBalanceNow();
+  if (mb.value === null || mb.value === undefined) return;
+  var v = pgValueNow();
+  var held = Math.abs(mb.value - v) >= 0.01;
+  nodes.forEach(function (n) {
+    if (n.getAttribute('data-pg-bal') === 'row') n.textContent = held ? 'so far · bal ' + money(mb.value, 0) : 'so far';
+    else n.textContent = 'Value so far' + (held ? ' · balance ' + money(mb.value, 0) : '');
+  });
+}
+
+/* Calculator → Goals: save all three rates as the tracker. */
+function saveProgressFromCalc() {
+  var inp = projectionInputs();
+  var asked = Number(inp.horizonYears) || 1;
+  var cur = S.progress && S.progress.plan;
+  var msg = 'Save the Conservative, Base and Optimistic projections as your Progress tracker, week by week' +
+    (asked > 5 ? ' (the first 5 of your ' + asked + ' years — the tracker goes up to 5)' : '') + '?';
+  if (cur) msg += '\n\nThis replaces the tracker saved ' + fmtDate(cur.savedOn) + ' — its weekly targets are erased.';
+  if (!confirm(msg)) return;
+  busy('Saving the tracker…');
+  write('saveProgressPlan', inp).then(function (res) {
+    busy('');
+    if (!res || res.ok === false) { toast((res && res.error) || 'Could not save the tracker.', true); return; }
+    S.progress = res.progress;
+    renderProgress();
+    toast('Progress tracker saved: ' + res.weeks + ' weeks' + (res.capped ? ' (5 years, the most it keeps)' : '') + '. It is on the Goals tab.');
+  });
+}
+
+/* More money went in: the same plan again from today's Value; the old weekly targets go. */
+function updateProgressNow() {
+  var cur = S.progress && S.progress.plan;
+  if (!cur) return;
+  if (!confirm('Project the same plan again from today’s Value (' + money(pgValueNow(), 0) + ')?\n\n' +
+      pgRateText(cur) + ', for ' + cur.years + (cur.years === 1 ? ' year' : ' years') + ' from this week.\n' +
+      'The tracker saved ' + fmtDate(cur.savedOn) + ' is replaced and its weekly targets are erased.')) return;
+  busy('Updating the tracker…');
+  write('updateProgressPlan').then(function (res) {
+    busy('');
+    if (!res || res.ok === false) { toast((res && res.error) || 'Could not update the tracker.', true); return; }
+    S.progress = res.progress;
+    renderProgress();
+    toast('Tracker updated from ' + money(res.progress.plan.startingBalance, 0) + ' — ' + res.weeks + ' weeks.');
+  });
+}
+
+function clearProgressNow() {
+  var cur = S.progress && S.progress.plan;
+  if (!cur) return;
+  if (!confirm('Remove the Progress tracker saved ' + fmtDate(cur.savedOn) + '? Its weekly targets are erased.')) return;
+  busy('Removing…');
+  write('deleteProgressPlan').then(function (res) {
+    busy('');
+    if (!res || res.ok === false) { toast((res && res.error) || 'Could not remove the tracker.', true); return; }
+    S.progress = res.progress;
+    renderProgress();
+    toast('Progress tracker removed.');
+  });
+}
+
+function wireProgress() {
+  $('#pgGrain').addEventListener('change', renderProgress);
+  $('#btnPgUpdate').addEventListener('click', updateProgressNow);
+  $('#btnPgClear').addEventListener('click', clearProgressNow);
+  $('#btnPgGoCalc').addEventListener('click', function () { showTab('calculator'); });
+  $('#btnSaveProgress').addEventListener('click', saveProgressFromCalc);
+}
+
 /*
  * "≈2.8 years (143 weeks), around Mar 2029 at 0.75%/wk": how long the balance
  * takes to get there compounding at the goal rate. The date is what he plans
@@ -13607,6 +14038,7 @@ function wireTrading() {
     if (new Date().toDateString() !== S.drawnDay) {
       S.drawnDay = new Date().toDateString();
       try { renderYearTargets(); } catch (e) {}
+      try { renderProgress(); } catch (e) {}
     }
   };
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { dayCheck(); liveTick(true); } });
