@@ -8419,6 +8419,7 @@ function drawStrikeVsMarket(d) {
   var t = d.timeline || [];
   var accent = themeColor('accent'), muted = themeColor('muted'), pos = themeColor('pos'), neg = themeColor('neg');
   var YELLOW = '#e3b341';
+  var ASSIGN_PURPLE = '#a371f7';   // the assigned strike and the assignment triangle
   // Each close coloured by its move from the previous close: green up, red down.
   var closes = t.map(function (x) { return x.close; });
   function prevClose(i) { for (var k = i - 1; k >= 0; k--) if (closes[k] !== null && closes[k] !== undefined) return closes[k]; return null; }
@@ -8496,13 +8497,14 @@ function drawStrikeVsMarket(d) {
          * bought at, for as long as they are held; each covered call's strike
          * as a green dotted line from its sale to its expiry (a gap between
          * calls is a week with none written); and the two moments that bound
-         * the trade -- assigned (amber triangle) and called away (green star).
+         * the trade -- assigned (purple triangle) and called away (green star).
+         * Page 2026-11-28: assigned strike and triangle purple, triangle smaller.
          */
-        { label: 'Assigned strike', $key: 'assignedStrike', data: t.map(function (x) { return x.assignedStrike; }), borderColor: '#f0883e', backgroundColor: '#f0883e',
+        { label: 'Assigned strike', $key: 'assignedStrike', data: t.map(function (x) { return x.assignedStrike; }), borderColor: ASSIGN_PURPLE, backgroundColor: ASSIGN_PURPLE,
           borderWidth: 2, stepped: 'before', pointRadius: 0, spanGaps: false, order: 6 },
       ].concat(callDatasets).concat([
         { label: 'Assigned', $event: 'assigned', data: t.map(function (x) { return x.event === 'assigned' ? x.eventValue : null; }), showLine: false,
-          borderColor: '#f0883e', backgroundColor: '#f0883e', pointStyle: 'triangle', pointRadius: 10, pointHoverRadius: 12, order: 0 }
+          borderColor: ASSIGN_PURPLE, backgroundColor: ASSIGN_PURPLE, pointStyle: 'triangle', pointRadius: 6, pointHoverRadius: 8, order: 0 }
       ]).concat(hasCallEnds ? [
         { label: 'Call ended', $event: 'callEnd', data: callEnds, showLine: false,
           borderColor: pos, backgroundColor: pos, pointStyle: 'line', pointRotation: 90,
