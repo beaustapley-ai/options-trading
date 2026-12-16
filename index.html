@@ -8314,7 +8314,7 @@ function drawTradeSequence(d) {
   var chartPanel = el('div', { class: 'panel' }, [
     el('div', { class: 'panel-head' }, [el('h2', { text: 'Strike, market and cost basis' }),
       el('span', { class: 'panel-sub', text: d.assignment
-        ? 'daily close, your marks, the put strike, the assigned strike, each covered call\u2019s strike (green dots) and your cost basis'
+        ? 'daily close, your marks, the put strike, the assigned strike, each covered call\u2019s strike (green dots, joined only across a roll; a green bar where one expired or was bought back) and your cost basis'
         : 'daily closing price, your marks at each sale and roll, the strike, and what a share would cost if assigned' })]),
     el('div', { class: 'panel-body' }, [
       d.priceNote ? el('p', { class: 'hint', style: 'margin:0 0 8px', text: d.priceNote }) : null,
@@ -8428,6 +8428,48 @@ function drawStrikeVsMarket(d) {
     return c > p ? pos : c < p ? neg : muted;
   }
   var KIND = { sale: 'Your mark at the sale', roll: 'Your mark at the roll', close: 'Your mark at the close' };
+  /*
+   * Covered calls (page 2026-11-27). Calls joined by rolls are one run and
+   * share one line, stepping at each roll. A call that expired or was bought
+   * back ends its run where it ended, with a short green bar, and the next
+   * call starts a line of its own -- never a step up or down from the last one.
+   * Each run is its own dataset, so a call that expires the day the next one
+   * is sold still reaches its end.
+   */
+  var callRows = d.assignment ? (d.rows || []).filter(function (r) { return r.optionType === 'CALL'; }) : [];
+  var callRunOf = {}, callRunN = 0;
+  callRows.forEach(function (r, i) { if (i === 0 || callRows[i - 1].ended !== 'Rolled') callRunN++; callRunOf[r.n] = callRunN; });
+  function callUntil(r) { return r.ended === 'Open' ? (r.expiration || r.endDate) : (r.endDate || r.expiration); }
+  // The call running that day -- the server's callStrikeOn rule: the latest one sold on or before it and not yet ended.
+  function callOn(iso) {
+    var hit = null;
+    callRows.forEach(function (r) { var u = callUntil(r); if (r.opened <= iso && iso <= (u || iso)) hit = r; });
+    return hit;
+  }
+  var CALL_END = { 'Expired': 'expired', 'Bought back': 'bought back' };
+  var callEnds = t.map(function () { return null; }), callEndRow = t.map(function () { return null; });
+  var callRunData = [];
+  for (var cr = 1; cr <= callRunN; cr++) callRunData.push(t.map(function () { return null; }));
+  t.forEach(function (x, i) {
+    if (x.callStrike === null || x.callStrike === undefined) return;
+    var r = callOn(x.date);
+    if (r) callRunData[callRunOf[r.n] - 1][i] = r.strike;
+  });
+  callRows.forEach(function (r) {
+    if (r.ended === 'Rolled' || r.ended === 'Open') return;
+    var u = callUntil(r), idx = -1;
+    t.forEach(function (x, i) { if (x.date <= u && x.date >= r.opened && (!d.assignment.endDate || x.date <= d.assignment.endDate)) idx = i; });
+    if (idx < 0) return;
+    callRunData[callRunOf[r.n] - 1][idx] = r.strike;      // the run reaches the day it ended
+    if (CALL_END[r.ended]) { callEnds[idx] = r.strike; callEndRow[idx] = r; }   // called away has its star instead
+  });
+  var hasCallEnds = callEnds.some(function (v) { return v !== null; });
+  var callDatasets = callRunData.map(function (data, k) {
+    return { label: 'Call strike', $callRun: k + 1, data: data, borderColor: pos, backgroundColor: pos,
+             borderWidth: 2.5, borderDash: [2, 4], stepped: 'before', pointRadius: 0, spanGaps: false, order: 7 };
+  });
+  // Today's live slot (tvLivePoint) carries the latest call's line on.
+  if (callDatasets.length) callDatasets[callDatasets.length - 1].$key = 'callStrike';
   S.charts.tradeViewer = new Chart(canvas.getContext('2d'), {
     type: 'line',
     data: {
@@ -8458,11 +8500,14 @@ function drawStrikeVsMarket(d) {
          */
         { label: 'Assigned strike', $key: 'assignedStrike', data: t.map(function (x) { return x.assignedStrike; }), borderColor: '#f0883e', backgroundColor: '#f0883e',
           borderWidth: 2, stepped: 'before', pointRadius: 0, spanGaps: false, order: 6 },
-        { label: 'Call strike', $key: 'callStrike', data: t.map(function (x) { return x.callStrike; }), borderColor: pos, backgroundColor: pos,
-          borderWidth: 2.5, borderDash: [2, 4], stepped: 'before', pointRadius: 0, spanGaps: false, order: 7 },
+      ].concat(callDatasets).concat([
         { label: 'Assigned', $event: 'assigned', data: t.map(function (x) { return x.event === 'assigned' ? x.eventValue : null; }), showLine: false,
           borderColor: '#f0883e', backgroundColor: '#f0883e', pointStyle: 'triangle', pointRadius: 10, pointHoverRadius: 12, order: 0 }
-      ].concat(d.assignment.endDate ? [
+      ]).concat(hasCallEnds ? [
+        { label: 'Call ended', $event: 'callEnd', data: callEnds, showLine: false,
+          borderColor: pos, backgroundColor: pos, pointStyle: 'line', pointRotation: 90,
+          pointBorderColor: pos, pointBorderWidth: 3, pointRadius: 10, pointHoverRadius: 11, pointHoverBorderWidth: 3, order: 0 }
+      ] : []).concat(d.assignment.endDate ? [
         { label: d.assignment.endKind === 'SOLD' ? 'Shares sold' : 'Called away', $event: 'called',
           data: t.map(function (x) { return x.event === 'called' || x.event === 'sold' ? x.eventValue : null; }), showLine: false,
           borderColor: pos, backgroundColor: pos, pointStyle: 'star', pointRadius: 11, pointHoverRadius: 13, borderWidth: 2, order: 0 }
@@ -8475,7 +8520,17 @@ function drawStrikeVsMarket(d) {
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: true, position: 'bottom',
-                  labels: { color: muted, boxWidth: 10, boxHeight: 10, usePointStyle: true, font: { size: 11 } } },
+                  labels: { color: muted, boxWidth: 10, boxHeight: 10, usePointStyle: true, font: { size: 11 },
+                            // One "Call strike" entry however many separate calls there were.
+                            filter: function (item, data) { var ds = data.datasets[item.datasetIndex]; return !ds.$callRun || ds.$callRun === 1; } },
+                  // Clicking it hides or shows every call line together.
+                  onClick: function (e, item, legend) {
+                    var ch = legend.chart, ds = ch.data.datasets[item.datasetIndex];
+                    if (!ds.$callRun) return Chart.defaults.plugins.legend.onClick.call(this, e, item, legend);
+                    var show = !ch.isDatasetVisible(item.datasetIndex);
+                    ch.data.datasets.forEach(function (x, i) { if (x.$callRun) ch.setDatasetVisibility(i, show); });
+                    ch.update();
+                  } },
         tooltip: Object.assign(baseOptions().plugins.tooltip, {
           displayColors: true,
           callbacks: {
@@ -8483,6 +8538,10 @@ function drawStrikeVsMarket(d) {
               if (c.parsed.y === null || c.parsed.y === undefined) return null;
               var x = t[c.dataIndex];
               if (c.datasetIndex === 1) return (KIND[x.markKind] || 'Your mark') + ' ' + money(c.parsed.y);
+              if (c.dataset.$event === 'callEnd') {
+                var er = callEndRow[c.dataIndex] || {};
+                return 'Call ' + money(c.parsed.y) + ' ' + (CALL_END[er.ended] || 'ended') + ' ' + fmtDate(er.ended === 'Expired' ? er.expiration : (er.closed || er.endDate));
+              }
               if (c.dataset.$event === 'assigned') return 'Assigned ' + num(d.assignment.shares, 0) + ' shares at ' + money(c.parsed.y) +
                 (d.assignment.atClose ? ' (closed ' + money(d.assignment.atClose) + ' the day before)' : '');
               if (c.dataset.$event === 'called') return c.dataset.label + ' at ' + money(c.parsed.y) + ' (' + signedMoney(d.assignment.sharePnl) + ' on the shares)';
