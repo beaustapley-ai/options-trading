@@ -293,7 +293,20 @@ table.data td.warn, .tile-value.warn { color: #e3b341; }
 .tile-sub { margin-top: 4px; font-family: var(--sans); font-size: 11px; color: var(--muted); }
 table.cols-sized th, table.cols-sized td { overflow: hidden; text-overflow: ellipsis; }
 body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-select: none !important; }
-.panel-head .panel-tools { margin-left: auto; }
+.panel-head .panel-tools { margin-left: auto; display: inline-flex; gap: 6px; }
+body.ot-viewer .tab[data-view="escape"] { display: none !important; }
+/* Build 2026-11-26: columns switched off, and the Columns menu. */
+table.data th.col-off, table.data td.col-off { display: none; }
+.col-menu { position: absolute; z-index: 80; width: 260px; max-height: 70vh; overflow: auto; padding: 8px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.col-menu-head { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 2px 6px 6px; }
+.col-menu-row { display: flex; align-items: center; gap: 2px; padding: 1px 2px; border-radius: 6px; }
+.col-menu-row:hover { background: rgba(127,127,127,.08); }
+.col-menu-row label { flex: 1; display: flex; align-items: center; gap: 8px; padding: 4px; cursor: pointer; font-size: 13px; }
+.col-menu-row.is-off label span { color: var(--muted); }
+.col-menu-row .rowbtn { font-size: 10px; padding: 2px 5px; }
+.col-menu-row .rowbtn[disabled] { opacity: .25; cursor: default; }
+.col-menu-foot { display: flex; justify-content: space-between; gap: 8px; padding: 8px 4px 2px; border-top: 1px solid var(--line); margin-top: 6px; }
 .btn-xs { padding: 3px 9px; font-size: 11.5px; }
 
 /* Trade Viewer: a live price, marked as such. */
@@ -430,7 +443,7 @@ td.basis-down { background: color-mix(in srgb, var(--neg) 9%, transparent); }
 td .vs-note { color: var(--muted); font-size: 11px; }
 /* Trade Viewer */
 #tvList tbody tr { cursor: pointer; }
-#tvList tbody tr.is-selected td { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+#tvList tbody tr.is-selected td, #esSaved tbody tr.is-selected td { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .tv-title { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
 .tv-sub { color: var(--muted); font-size: 12px; margin: 0 0 14px; }
 .tv-chart { position: relative; height: 260px; }
@@ -1544,6 +1557,7 @@ body.ch-side-off #chListToggle { opacity: .7; }
     <button class="tab" data-view="trades" data-group="trades">Trades</button>
     <button class="tab" data-view="practice" data-group="trades">Practice</button>
     <button class="tab" data-view="viewer" data-group="trades">Trade Viewer</button>
+    <button class="tab" data-view="escape" data-group="trades">Escape Calculator</button>
     <button class="tab" data-view="chart" data-group="trading">Chart</button>
     <button class="tab" data-view="watchlists" data-group="trading">Watchlists &amp; Scanner</button>
     <button class="tab" data-view="account" data-group="trading">Schwab Account</button>
@@ -1698,9 +1712,9 @@ body.ch-side-off #chListToggle { opacity: .7; }
         <table class="data" id="holdingsTable">
           <thead><tr>
             <th>Ticker</th><th class="num">Shares</th>
-            <th class="num" title="The put's strike: what the shares were bought for">Strike</th>
+            <th class="num" title="What the shares cost on average, before any premium: the put's strike, or with two or more puts assigned on the ticker, their average. Called away here you keep every premium.">Recovery</th>
             <th class="num" title="The stock's close on the business day before you were assigned">Assigned At</th>
-            <th class="num" title="Net premium from the put that was assigned, and its rolls">Put premium</th>
+            <th class="num" title="Net premium from the put(s) that were assigned, and their rolls">Put premium</th>
             <th class="num" title="Net premium from covered calls written on these shares">Call premium</th>
             <th class="num" title="Your break-even: the strike less every premium this trade has banked, per share">Cost basis</th>
             <th class="num" title="The stock now (live while the market is open, else the last close)">Market</th>
@@ -1715,7 +1729,7 @@ body.ch-side-off #chListToggle { opacity: .7; }
       <div class="panel-head">
         <h2>Open positions</h2>
         <span class="panel-sub" id="openSummary"></span>
-        <span class="panel-tools"><button class="btn btn-ghost btn-xs" data-reset-cols="openTable">Reset columns</button></span>
+        <span class="panel-tools"><button class="btn btn-ghost btn-xs" data-col-menu="openTable" title="Choose which columns to show, and their order">Columns</button><button class="btn btn-ghost btn-xs" data-reset-cols="openTable">Reset columns</button></span>
       </div>
       <div class="table-wrap">
         <table class="data sortable" id="openTable">
@@ -1743,7 +1757,6 @@ body.ch-side-off #chListToggle { opacity: .7; }
             <th data-sort="market" class="num" title="Live price from Google Finance (delayed up to 20 minutes)">Market</th>
             <th data-sort="itmPct" class="num" title="How far the stock is past the strike, against the stock price: a put is in the money below its strike, a call above it. Blank when out of the money.">ITM</th>
             <th data-sort="costBasis" class="num" title="What a share would cost if assigned. Green while the market is above it, red while below.">Cost Basis</th>
-            <th data-sort="vsBasis" class="num" title="Market against the cost basis">Mkt vs basis</th>
             <th data-sort="analystTarget" class="num" title="Estimated value, realistic rather than optimistic: the lower of halfway between the analysts' low and average 12-month targets, and half the upside their average implies from the close the day it was fetched. Fetched when you first trade a ticker, then re-worked every Monday. Hover a value for the figures behind it; click to type your own.">Estimated</th>
             <th data-sort="rolls" class="num">Rolls</th>
           </tr></thead>
@@ -1901,6 +1914,97 @@ body.ch-side-off #chListToggle { opacity: .7; }
     sold at against the market, what it made, and the running return and cost
     basis. For pulling real examples out of the book.
   -->
+  <!-- ======================================================= ESCAPE CALCULATOR -->
+  <!--
+    Build 2026-11-26. LST's Escape Calculator: what buying more shares of an
+    assigned ticker does to its recovery price and cost basis. Two ways in, as
+    in LST: the cash you have to put in, or the basis (or recovery) you want
+    to reach. Only tickers you hold shares in can be picked. Worked out in the
+    browser from the report; scenarios saved in settings (escapeScenarios).
+  -->
+  <section class="view" data-view="escape">
+    <div class="filterbar">
+      <div class="field">
+        <label>Holding</label>
+        <select id="esSym"></select>
+      </div>
+      <div class="field">
+        <label>Buy at</label>
+        <input type="number" id="esPrice" step="0.01" min="0" title="The price you would buy the extra shares at. Starts at the market; type your own limit price to change it.">
+      </div>
+      <div class="field">
+        <label>Work it out from</label>
+        <div class="seg" id="esMode">
+          <button class="seg-btn is-on" data-mode="cash">Cash available</button>
+          <button class="seg-btn" data-mode="target">Target</button>
+        </div>
+      </div>
+      <div class="field" id="esCashField">
+        <label>Cash to add</label>
+        <input type="number" id="esCash" step="100" min="0" value="5000">
+      </div>
+      <div class="field" id="esTargetField" hidden>
+        <label>Target <select id="esTargetKind" style="font-size:11px;padding:1px 4px;margin-left:4px"><option value="basis">cost basis</option><option value="recovery">recovery</option></select></label>
+        <input type="number" id="esTarget" step="0.01" min="0">
+      </div>
+      <div class="field">
+        <label>Shares</label>
+        <label style="text-transform:none;letter-spacing:0;font-size:13px;color:var(--text);display:flex;gap:6px;align-items:center;justify-content:flex-start;height:38px;cursor:pointer">
+          <input type="checkbox" id="esLots" style="width:16px !important;min-width:0 !important;height:16px;flex:0 0 auto;margin:0;padding:0"> In 100s (whole contracts)</label>
+      </div>
+    </div>
+
+    <div class="panel" id="esEmpty" hidden>
+      <div class="panel-body"><p class="prose" style="margin:0">No assigned shares right now. The Escape Calculator works on tickers you hold shares in — once a put is assigned, pick it here to see what adding shares would do to its recovery price and cost basis.</p></div>
+    </div>
+
+    <div id="esMain">
+      <div class="tiles" id="esNow"></div>
+      <div class="panel">
+        <div class="panel-head" style="flex-wrap:wrap;align-items:center"><h2 id="esResultHead">Scenario</h2><span class="panel-sub" id="esResultSub"></span>
+          <span class="panel-tools" style="flex-wrap:wrap">
+            <input type="text" id="esName" placeholder="Name (optional)" style="font-size:12px;padding:3px 8px;width:170px">
+            <button class="btn btn-xs" id="esSave">Save scenario</button>
+            <button class="btn btn-ghost btn-xs" id="esNew" hidden>New</button>
+          </span></div>
+        <div class="panel-body">
+          <div class="tiles" id="esAfter" style="margin-bottom:10px"></div>
+          <p class="prose" id="esExplain" style="margin:0"></p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Quick look</h2><span class="panel-sub">Adding shares at the buy price above</span></div>
+        <div class="table-wrap">
+          <table class="data" id="esLadder">
+            <thead><tr>
+              <th class="num">Buy</th><th class="num">Cost</th><th class="num">Shares after</th>
+              <th class="num" title="Average cost of every share, before premium: the price that gets you out without giving any premium back">Recovery</th>
+              <th class="num" title="Recovery less every premium banked, per share: your break-even">Cost basis</th>
+              <th class="num" title="How far the stock has to rise from the buy price to reach the new basis">Market to basis</th>
+              <th class="num" title="Covered calls you could write on the shares">Contracts</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Saved scenarios</h2><span class="panel-sub" id="esSavedSub"></span></div>
+      <div class="table-wrap">
+        <table class="data" id="esSaved">
+          <thead><tr>
+            <th>Name</th><th>Ticker</th><th>From</th><th class="num">Buy at</th><th class="num">Buy</th><th class="num">Cost</th>
+            <th class="num">Recovery</th><th class="num">Cost basis</th><th>Saved</th><th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="prose" style="font-size:12px">LST: adding risk to lower the basis is rare — only on a re-researched, high-conviction name, after the drop has settled, never just because it is losing. Doubling the shares moves the recovery about halfway to the price you buy at. Figures are worked out on today’s holding, so a saved scenario updates as premium comes in.</p>
+  </section>
+
   <section class="view" data-view="viewer">
     <div class="filterbar">
       <div class="field">
@@ -3622,10 +3726,24 @@ function savedColOrder(id) {
   return Array.isArray(all[id]) && all[id].length ? all[id] : null;
 }
 
+/* Build 2026-11-26: columns switched off with the Columns button ({tableId: [keys]}). */
+function savedColHidden(id) {
+  var all = (S.settings && S.settings.colHidden) || {};
+  return Array.isArray(all[id]) && all[id].length ? all[id] : null;
+}
+
+function storeColHidden(id, keys) {
+  var all = Object.assign({}, (S.settings && S.settings.colHidden) || {});
+  if (keys && keys.length) all[id] = keys; else delete all[id];
+  S.settings.colHidden = all;
+  persistCols();
+}
+
 function persistCols() {
   clearTimeout(persistCols._t);
   persistCols._t = setTimeout(function () {
-    write('saveSettings', { colWidths: S.settings.colWidths || {}, colOrder: S.settings.colOrder || {} });
+    write('saveSettings', { colWidths: S.settings.colWidths || {}, colOrder: S.settings.colOrder || {},
+                            colHidden: S.settings.colHidden || {} });
   }, 400);
   paintResetButtons();
 }
@@ -3652,7 +3770,7 @@ function fixColWidths(table, widths) {
   headCells(table).forEach(function (th, i) {
     var w = Math.max(36, Math.round(widths[colKey(th, i)] || 100));
     th.style.width = w + 'px';
-    total += w;
+    if (!th.classList.contains('col-off')) total += w;
   });
   table.classList.add('cols-sized');
   table.style.width = total + 'px';
@@ -3693,11 +3811,14 @@ function applyColOrder(table) {
       cells.forEach(function (c, i) { c.setAttribute('data-ck', base[i]); });
       row._colTagged = true;
     }
+    cells.forEach(function (c) { c.classList.toggle('col-off', !!off[c.getAttribute('data-ck')]); });
     var now = cells.map(function (c) { return c.getAttribute('data-ck'); }).join('|');
     if (now === order.join('|')) return;
     cells.sort(function (a, b) { return pos[a.getAttribute('data-ck')] - pos[b.getAttribute('data-ck')]; })
          .forEach(function (c) { row.appendChild(c); });
   };
+  var off = {};
+  (savedColHidden(table.id) || []).forEach(function (k) { off[k] = true; });
   table.querySelectorAll('thead tr').forEach(place);
   table.querySelectorAll('tbody tr').forEach(place);
 }
@@ -3715,9 +3836,9 @@ function applyColWidths(id) {
 function paintResetButtons() {
   $$('[data-reset-cols]').forEach(function (b) {
     var id = b.getAttribute('data-reset-cols');
-    var has = !!(savedColWidths(id) || savedColOrder(id));
+    var has = !!(savedColWidths(id) || savedColOrder(id) || savedColHidden(id));
     b.disabled = !has;
-    b.title = has ? 'Back to the automatic widths and the original column order'
+    b.title = has ? 'Back to the automatic widths, every column shown, in the original order'
                   : 'Drag a column edge to resize it, or drag a header to move the column';
   });
 }
@@ -3837,6 +3958,80 @@ function roundWidths(w) {
   return out;
 }
 
+/*
+ * Build 2026-11-26: the Columns menu. Every column of the table in its current
+ * order, a tick to show or hide it and arrows to move it (so it works on a
+ * phone, where headers cannot be dragged). Saved in settings like the order
+ * and widths, so it holds between sessions and devices. The first column
+ * (the ticker) always stays.
+ */
+function openColMenu(btn, id) {
+  var old = document.getElementById('colMenu');
+  if (old) { var same = old.getAttribute('data-for') === id; old.remove(); if (same) return; }
+  var table = document.getElementById(id);
+  if (!table) return;
+  wireColResize(table);
+  var labelOf = {};
+  headCells(table).forEach(function (th) {
+    var t = Array.prototype.slice.call(th.childNodes).filter(function (n) { return n.nodeType === 3 || (n.nodeType === 1 && !n.classList.contains('col-grip')); })
+      .map(function (n) { return n.textContent; }).join('').replace(/[\u25b2\u25bc]/g, '').trim();
+    labelOf[th.getAttribute('data-colkey')] = t || th.getAttribute('data-colkey');
+  });
+  var first = table._origKeys[0];
+  var menu = el('div', { id: 'colMenu', class: 'col-menu', 'data-for': id });
+  function draw() {
+    menu.innerHTML = '';
+    var hidden = savedColHidden(id) || [];
+    var order = desiredOrder(table);
+    menu.appendChild(el('div', { class: 'col-menu-head', text: 'Show columns' }));
+    order.forEach(function (k, i) {
+      var on = hidden.indexOf(k) === -1;
+      var box = el('input', { type: 'checkbox' });
+      box.checked = on;
+      if (k === first) box.disabled = true;
+      box.addEventListener('change', function () {
+        var h = (savedColHidden(id) || []).filter(function (x) { return x !== k; });
+        if (!box.checked) h.push(k);
+        storeColHidden(id, h);
+        applyColWidths(table);
+        draw();
+      });
+      var move = function (d) {
+        var o = desiredOrder(table), j = o.indexOf(k), t = j + d;
+        if (t < 0 || t >= o.length) return;
+        o.splice(j, 1); o.splice(t, 0, k);
+        storeColOrder(id, o);
+        applyColOrder(table);
+        draw();
+      };
+      menu.appendChild(el('div', { class: 'col-menu-row' + (on ? '' : ' is-off') }, [
+        el('label', {}, [box, el('span', { text: labelOf[k] || k })]),
+        el('button', { class: 'rowbtn', title: 'Move left', disabled: i === 0 ? 'disabled' : null, onClick: function (ev) { ev.stopPropagation(); move(-1); } }, ['\u25b2']),
+        el('button', { class: 'rowbtn', title: 'Move right', disabled: i === order.length - 1 ? 'disabled' : null, onClick: function (ev) { ev.stopPropagation(); move(1); } }, ['\u25bc'])
+      ]));
+    });
+    menu.appendChild(el('div', { class: 'col-menu-foot' }, [
+      el('button', { class: 'btn btn-ghost btn-xs', onClick: function (ev) {
+        ev.stopPropagation(); storeColHidden(id, null); applyColWidths(table); draw(); } }, ['Show all']),
+      el('button', { class: 'btn btn-xs', onClick: function (ev) { ev.stopPropagation(); menu.remove(); } }, ['Done'])
+    ]));
+  }
+  draw();
+  document.body.appendChild(menu);
+  var r = btn.getBoundingClientRect();
+  var left = Math.max(8, Math.min(window.innerWidth - 268, r.right - 260));
+  menu.style.left = (left + window.scrollX) + 'px';
+  menu.style.top = (r.bottom + window.scrollY + 6) + 'px';
+  menu.addEventListener('click', function (ev) { ev.stopPropagation(); });
+  setTimeout(function () {
+    document.addEventListener('click', function close(ev) {
+      if (menu.contains(ev.target)) return;
+      menu.remove();
+      document.removeEventListener('click', close);
+    });
+  }, 0);
+}
+
 /* One listener for every "Reset columns" button, including ones drawn later. */
 function wireColResets() {
   if (!wireColResets._done) {
@@ -3849,8 +4044,16 @@ function wireColResets() {
       var table = document.getElementById(id);
       storeColWidths(id, null);
       storeColOrder(id, null);
+      storeColHidden(id, null);
       if (table) { clearColWidths(table); applyColOrder(table); }
       toast('Columns reset.');
+    });
+    // Build 2026-11-26: the Columns button -- tick columns on or off, move them up or down.
+    document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-col-menu]') : null;
+      if (!b) return;
+      e.stopPropagation();
+      openColMenu(b, b.getAttribute('data-col-menu'));
     });
   }
   RESIZABLE_TABLES.forEach(applyColWidths);
@@ -4367,6 +4570,7 @@ function renderAll() {
   renderTrades();
   renderCash();
   renderHoldings();
+  if ($('section.view.is-active[data-view="escape"]')) renderEscape();
   renderShares();
   renderWatchlist();
   renderGoals();
@@ -4394,6 +4598,7 @@ function wireChrome() {
       if (view === 'calculator') renderCalculator();
       if (view === 'progress') renderProgress();
       if (view === 'viewer') renderViewer();
+      if (view === 'escape') renderEscape();
       if (view === 'rules') loadRules();
       if (view === 'library') loadLibrary();
     });
@@ -4501,6 +4706,7 @@ function wireChrome() {
   wireLibrary();
 
   wireCalculator();
+  wireEscape();
 
   // Import
   wireImport();
@@ -5307,7 +5513,7 @@ function renderOpenPositions() {
 
   if (!open.length) {
     body.appendChild(el('tr', {}, [
-      el('td', { colspan: 19, class: 'empty', text: 'Nothing open right now.' })
+      el('td', { colspan: 18, class: 'empty', text: 'Nothing open right now.' })
     ]));
     markSorted('#openTable', 'open');
     applyColWidths('openTable');
@@ -5368,11 +5574,6 @@ function renderOpenPositions() {
               (p.vsBasis >= 0 ? ' above it' : ' below it')),
         text: p.costBasis === null ? '—' : money(p.costBasis)
       }),
-      el('td', { class: 'num' + (!p.vsBasis ? '' : p.vsBasis > 0 ? ' basis-up' : ' basis-down'),
-                 title: p.vsBasis === null ? '' : 'Against ' + quoteLabel(p.marketInfo).charAt(0).toLowerCase() + quoteLabel(p.marketInfo).slice(1) },
-        p.vsBasis === null ? ['\u2014'] : [
-          signedMoney(p.vsBasis)
-        ]),
       el('td', { class: 'num est-cell' + (p.research && p.research.estimatedSource === 'YOURS' ? ' est-mine' : ''),
                  title: targetTitle(p.research, p.market) + ' — click to type your own',
                  // The row itself opens the Trade Viewer; this cell opens the estimate instead.
@@ -7781,6 +7982,7 @@ function loadQuotes(symbols) {
     renderOpenPositions();
     renderHeaderFigures(); renderHoldings(); paintYearBalances(); paintProgressBalance();
     if (S.viewerData) { paintViewerItm(S.viewerData); paintViewerResearch(S.viewerData); }
+    if ($('section.view.is-active[data-view="escape"]')) renderEscape(true);
   }, function () { needQuotes._busy = false; });
 }
 
@@ -7820,7 +8022,7 @@ function viewerRows() {
     if (g) {
       return {
         positionId: p.positionId, underlying: p.underlying, optionType: 'PUT', assigned: true,
-        openDate: p.openDate, expiration: '', strike: g.assignedStrike, contracts: g.contracts,
+        openDate: p.openDate, expiration: '', strike: g.lotStrike !== undefined && g.lotStrike !== null ? g.lotStrike : g.assignedStrike, contracts: g.contracts,
         rolls: p.rolls, isOpen: g.open, statusText: G_STATUS[g.status] || g.status,
         net: g.net, returnPct: g.returnPct, weeklyReturnPct: g.weeklyReturnPct, lifeDays: g.lifeDays
       };
@@ -7833,6 +8035,13 @@ function viewerRows() {
       net: p.net, returnPct: p.returnPct, weeklyReturnPct: p.weeklyReturnPct, lifeDays: p.lifeDays
     };
   });
+}
+
+/* Build 2026-11-26: an assigned trade's own strike, and the other lots in its holding. */
+function tvOwnStrike(a) { return a.lotStrike !== undefined && a.lotStrike !== null ? a.lotStrike : a.strike; }
+function tvOtherLots(a) {
+  var others = (a.lots || []).filter(function (L) { return L.date !== a.date || L.strike !== tvOwnStrike(a); });
+  return others.map(function (L) { return num(L.shares, 0) + ' sh assigned ' + fmtDate(L.date) + ' at ' + money(L.strike); }).join(' and ') || 'another lot';
 }
 
 function renderViewer() {
@@ -8156,7 +8365,7 @@ function paintViewerResearch(d) {
  */
 var VIEWER_TILE_ORDER = ['contracts', 'status', 'expires', 'dte', 'earnings', 'market', 'itm', 'vsBasis', 'target',
                          'premiumSold', 'boughtBack', 'net', 'return', 'weekly', 'basis',
-                         'assigned', 'assignedAt', 'putCall', 'shares'];
+                         'assigned', 'recovery', 'assignedAt', 'putCall', 'shares'];
 
 function tvTileHost(d, tile, tiles, sign) {
   var isOpen = d.status === 'Open';
@@ -8185,10 +8394,14 @@ function tvTileHost(d, tile, tiles, sign) {
   // An assigned trade's own cards (build 2026-11-22).
   var a = d.assignment;
   if (a) {
-    tile('assigned', 'Assigned', money(a.strike), '', fmtDate(a.date) + ' \u00b7 ' + num(a.shares, 0) + ' sh');
+    // Build 2026-11-26: this trade's own lot; a combined holding adds its recovery.
+    var ownK = a.lotStrike !== undefined && a.lotStrike !== null ? a.lotStrike : a.strike;
+    tile('assigned', 'Assigned', money(ownK), '', fmtDate(a.date) + ' \u00b7 ' + num(a.lotShares || a.shares, 0) +
+         (a.combined ? ' of ' + num(a.shares, 0) : '') + ' sh');
+    if (a.combined) tile('recovery', 'Recovery', money(a.strike), '', (a.lots || []).length + ' lots, avg cost');
     tile('assignedAt', 'Assigned At', a.atClose ? money(a.atClose) : '\u2014', '', 'close ' + fmtDate(a.atDate));
     tile('putCall', 'Puts / calls', signedMoney(a.putNet) + ' / ' + signedMoney(a.callNet), '',
-         a.calls ? a.calls + (a.calls === 1 ? ' call' : ' calls') : 'no calls yet');
+         a.combined ? 'whole holding' : (a.calls ? a.calls + (a.calls === 1 ? ' call' : ' calls') : 'no calls yet'));
     tile('shares', a.endDate ? (a.endKind === 'SOLD' ? 'Shares sold' : 'Called away') : 'Shares',
          a.endDate ? signedMoney(a.sharePnl) : num(a.shares, 0) + ' held', a.endDate ? sign(a.sharePnl) : '',
          a.endDate ? fmtDate(a.endDate) + ' at ' + money(a.endPrice) + ' \u00b7 total ' + signedMoney(a.total) : 'until called away');
@@ -8290,12 +8503,14 @@ function drawTradeSequence(d) {
   var summary = el('div', { class: 'panel' }, [
     el('div', { class: 'panel-body' }, [
       el('p', { class: 'tv-title' }, [d.underlying + ' ' + (d.assignment ? 'put \u2192 assigned \u2192 covered calls' : type) + ' · ' +
-        (d.assignment ? money(d.assignment.strike) + ' assigned' : strikes) + ' ',
+        (d.assignment ? money(tvOwnStrike(d.assignment)) + ' assigned' : strikes) + ' ',
         el('button', { class: 'btn btn-xs', title: 'This trade on the candle chart, with Bollinger Bands and RSI',
           onClick: function () { openChart(d.underlying, { positionId: S.viewerPid || d.positionId }); } }, ['Open chart'])]),
       el('p', { class: 'tv-sub', text: 'First sold ' + fmtDate(d.firstOpened) +
-        (d.assignment ? ' · assigned ' + fmtDate(d.assignment.date) + ' at ' + money(d.assignment.strike) +
+        (d.assignment ? ' · assigned ' + fmtDate(d.assignment.date) + ' at ' + money(tvOwnStrike(d.assignment)) +
           (d.assignment.atClose ? ' (closed ' + money(d.assignment.atClose) + ' on ' + fmtDate(d.assignment.atDate) + ')' : '') : '') +
+        (d.assignment && d.assignment.combined ? ' · one holding with ' + tvOtherLots(d.assignment) + ': ' + num(d.assignment.shares, 0) +
+          ' shares, recovery ' + money(d.assignment.strike) + ' (cost basis and premium are the whole holding\u2019s)' : '') +
         (d.assignment && d.assignment.endDate ? ' · ' + (d.assignment.endKind === 'SOLD' ? 'shares sold ' : 'called away ') +
           fmtDate(d.assignment.endDate) + ' at ' + money(d.assignment.endPrice) : '') +
         (d.lastClosed ? ' · finished ' + fmtDate(d.lastClosed) : d.holding ? ' · still holding the shares' : ' · still open') +
@@ -8500,7 +8715,7 @@ function drawStrikeVsMarket(d) {
          * the trade -- assigned (purple triangle) and called away (green star).
          * Page 2026-11-28: assigned strike and triangle purple, triangle smaller.
          */
-        { label: 'Assigned strike', $key: 'assignedStrike', data: t.map(function (x) { return x.assignedStrike; }), borderColor: ASSIGN_PURPLE, backgroundColor: ASSIGN_PURPLE,
+        { label: d.assignment.combined ? 'Recovery (avg cost)' : 'Assigned strike', $key: 'assignedStrike', data: t.map(function (x) { return x.assignedStrike; }), borderColor: ASSIGN_PURPLE, backgroundColor: ASSIGN_PURPLE,
           borderWidth: 2, stepped: 'before', pointRadius: 0, spanGaps: false, order: 6 },
       ].concat(callDatasets).concat([
         { label: 'Assigned', $event: 'assigned', data: t.map(function (x) { return x.event === 'assigned' ? x.eventValue : null; }), showLine: false,
@@ -8544,8 +8759,13 @@ function drawStrikeVsMarket(d) {
                 var er = callEndRow[c.dataIndex] || {};
                 return 'Call ' + money(c.parsed.y) + ' ' + (CALL_END[er.ended] || 'ended') + ' ' + fmtDate(er.ended === 'Expired' ? er.expiration : (er.closed || er.endDate));
               }
-              if (c.dataset.$event === 'assigned') return 'Assigned ' + num(d.assignment.shares, 0) + ' shares at ' + money(c.parsed.y) +
-                (d.assignment.atClose ? ' (closed ' + money(d.assignment.atClose) + ' the day before)' : '');
+              if (c.dataset.$event === 'assigned') {
+                // Build 2026-11-26: another put joining the holding is marked too.
+                if (x.eventOwn === false) return 'Another put assigned: +' + num(x.eventShares, 0) + ' shares at ' + money(c.parsed.y) +
+                  ' (recovery now ' + money(x.assignedStrike) + ')';
+                return 'Assigned ' + num(x.eventShares || d.assignment.lotShares || d.assignment.shares, 0) + ' shares at ' + money(c.parsed.y) +
+                  (d.assignment.atClose ? ' (closed ' + money(d.assignment.atClose) + ' the day before)' : '');
+              }
               if (c.dataset.$event === 'called') return c.dataset.label + ' at ' + money(c.parsed.y) + ' (' + signedMoney(d.assignment.sharePnl) + ' on the shares)';
               if (c.datasetIndex === 0) {
                 var p = prevClose(c.dataIndex);
@@ -9111,7 +9331,12 @@ function renderHoldings() {
         style: 'color:var(--accent);text-decoration:none;font-weight:600',
         onClick: function (e) { e.preventDefault(); e.stopPropagation(); openTradeViewer(chain); } }, [h.symbol]) : h.symbol]),
       el('td', { class: 'num', text: num(h.shares, 0) }),
-      el('td', { class: 'num', text: money(h.assignedStrike) }),
+      // Build 2026-11-26: two puts assigned on one ticker are one holding; this is their average.
+      el('td', { class: 'num', title: (h.lots || []).length > 1
+          ? 'Average of ' + h.lots.map(function (L) { return num(L.shares, 0) + ' sh at ' + money(L.strike) + ' (' + fmtDate(L.date) + ')'; }).join(' + ')
+          : 'The strike the shares were assigned at' },
+        [money(h.recovery !== undefined ? h.recovery : h.assignedStrike),
+         (h.lots || []).length > 1 ? el('div', { class: 'tile-sub', style: 'margin:0', text: h.lots.length + ' lots' }) : null]),
       el('td', { class: 'num', title: h.assignedAtDate ? 'Close on ' + fmtDate(h.assignedAtDate) + ', the business day before the assignment (' + fmtDate(h.acquiredAt) + ')' : '',
                  text: h.assignedAtClose ? money(h.assignedAtClose) : '—' }),
       el('td', { class: 'num' + (h.putPremiumCredit > 0 ? ' pos' : ''), text: signedMoney(h.putPremiumCredit) }),
@@ -9982,6 +10207,303 @@ function reloadProjection() {
     actual: S.rateContext || {}
   });
   renderCalculator();
+}
+
+/* ==========================================================================
+   Escape Calculator (build 2026-11-26)
+   ==========================================================================
+   LST's tool for an assigned ticker that has fallen a long way: what buying
+   more shares does to the recovery price (the average cost of every share,
+   before premium) and the cost basis (recovery less every premium banked).
+     cash mode:   shares = cash / buy price (whole shares, or 100s)
+     target mode: shares = held x (basis - target) / (target - buy price)
+   Only holdings can be picked. The holding's figures come from the report,
+   so a combined holding (two puts assigned) is one line here, as everywhere.
+   ========================================================================== */
+
+S.esc = { sym: '', mode: 'cash', editing: null, priceTouched: false };
+
+/* Every ticker with shares held: from the Shares record, else an assignment marked on the put. */
+function escapeHoldings() {
+  var out = [], seen = {};
+  ((S.report && S.report.holdings) || []).forEach(function (h) {
+    if (!h.open || !(h.shares > 0) || h.costBasis === null || h.costBasis === undefined) return;
+    var sym = String(h.symbol).toUpperCase();
+    seen[sym] = true;
+    out.push({ symbol: sym, shares: h.shares, recovery: h.recovery || h.avgPrice || h.assignedStrike,
+               basis: h.costBasis, premium: h.totalCredited, lots: h.lots || [], chain: (h.chains || [])[0], h: h });
+  });
+  ((S.report && S.report.positions) || []).forEach(function (p) {
+    var g = p.group;
+    if (!g || !g.open || g.root !== p.positionId || (g.primaryRoot && g.primaryRoot !== p.positionId)) return;
+    var sym = String(p.underlying).toUpperCase();
+    if (seen[sym] || !g.shares) return;
+    seen[sym] = true;
+    out.push({ symbol: sym, shares: g.shares, recovery: g.assignedStrike, basis: g.assignedStrike - g.net / g.shares,
+               premium: g.net, lots: (g.lots || []).map(function (L) { return { date: L.date, shares: L.shares, strike: L.strike }; }),
+               chain: p.positionId, h: { symbol: sym, avgPrice: g.assignedStrike } });
+  });
+  return out.sort(function (a, b) { return a.symbol < b.symbol ? -1 : 1; });
+}
+
+function escHolding(sym) {
+  return escapeHoldings().filter(function (x) { return x.symbol === sym; })[0] || null;
+}
+
+function escMarket(x) { return x ? holdingPrice(x.h) : { price: 0, label: '' }; }
+
+/*
+ * The scenario's numbers. x = holding, price = buy price, mode/cash/target as
+ * on the form, lots100 = round to whole contracts. Returns null when there is
+ * nothing to work out, or { error } when the target cannot be reached.
+ */
+function escCompute(x, sc) {
+  if (!x) return null;
+  var P = Number(sc.price) || 0;
+  if (!(P > 0)) return { error: 'Type the price you would buy at.' };
+  var S0 = x.shares, R0 = x.recovery, B0 = x.basis;
+  var n = 0, round = sc.lots100 ? 100 : 1;
+  if (sc.mode === 'target') {
+    var T = Number(sc.target) || 0;
+    var cur = sc.targetKind === 'recovery' ? R0 : B0;
+    var word = sc.targetKind === 'recovery' ? 'recovery' : 'cost basis';
+    if (!(T > 0)) return { error: 'Type the ' + word + ' you want to reach.' };
+    if (T >= cur) return { error: 'Your ' + word + ' is already ' + money(cur) + ' — at or below ' + money(T) + '.', already: true };
+    if (T <= P) return { error: 'Buying at ' + money(P) + ' can never bring the ' + word + ' down to ' + money(T) + ': every share bought costs more than that. Pick a target above the buy price.' };
+    n = Math.ceil(S0 * (cur - T) / (T - P) - 1e-9);
+    n = Math.ceil(n / round) * round;
+  } else {
+    var cash = Number(sc.cash) || 0;
+    if (!(cash > 0)) return { error: 'Type how much cash you could put in.' };
+    n = Math.floor(cash / P / round + 1e-9) * round;
+    if (!n) return { error: money(cash) + ' does not buy ' + (round === 100 ? '100 shares' : 'a share') + ' at ' + money(P) + '.' };
+  }
+  return escAfter(x, n, P);
+}
+
+function escAfter(x, n, P) {
+  var S0 = x.shares, S1 = S0 + n;
+  var R1 = (S0 * x.recovery + n * P) / S1;
+  var B1 = (S0 * x.basis + n * P) / S1;
+  return { buy: n, cost: n * P, price: P, shares: S1, recovery: R1, basis: B1,
+           dRecovery: R1 - x.recovery, dBasis: B1 - x.basis,
+           toBasis: P > 0 ? (B1 - P) / P : null, contracts: Math.floor(S1 / 100) };
+}
+
+function escForm() {
+  return {
+    symbol: $('#esSym').value, mode: S.esc.mode,
+    price: Number($('#esPrice').value) || 0,
+    cash: Number($('#esCash').value) || 0,
+    target: Number($('#esTarget').value) || 0,
+    targetKind: $('#esTargetKind').value,
+    lots100: $('#esLots').checked
+  };
+}
+
+function escTile(label, value, sub, cls) {
+  return el('div', { class: 'tile' }, [
+    el('div', { class: 'tile-label', text: label }),
+    el('div', { class: 'tile-value' + (cls ? ' ' + cls : ''), text: value }),
+    sub ? el('div', { class: 'tile-sub', text: sub }) : null
+  ]);
+}
+
+function renderEscape(quotesOnly) {
+  var list = escapeHoldings();
+  var sel = $('#esSym');
+  if (!sel) return;
+  var want = S.esc.sym || sel.value || (list[0] && list[0].symbol) || '';
+  if (!list.some(function (x) { return x.symbol === want; })) want = list[0] ? list[0].symbol : '';
+  if (!quotesOnly || sel.options.length !== list.length) {
+    sel.innerHTML = '';
+    list.forEach(function (x) {
+      sel.appendChild(el('option', { value: x.symbol, text: x.symbol + ' · ' + num(x.shares, 0) + ' sh' + (x.lots.length > 1 ? ' (' + x.lots.length + ' lots)' : '') }));
+    });
+  }
+  sel.value = want;
+  S.esc.sym = want;
+  $('#esEmpty').hidden = !!list.length;
+  $('#esMain').hidden = !list.length;
+  needQuotes(list.map(function (x) { return x.symbol; }));
+  renderEscapeSaved();
+  if (!list.length) return;
+
+  var x = escHolding(want);
+  var mk = escMarket(x);
+  if (!S.esc.priceTouched || !Number($('#esPrice').value)) {
+    if (mk.price) $('#esPrice').value = (Math.round(mk.price * 100) / 100).toFixed(2);
+  }
+  if (!Number($('#esTarget').value)) {
+    // A starting target: halfway from the basis down to the market.
+    var t = mk.price && mk.price < x.basis ? (x.basis + mk.price) / 2 : x.basis * 0.95;
+    $('#esTarget').value = (Math.round(t * 100) / 100).toFixed(2);
+  }
+
+  var now = $('#esNow');
+  now.innerHTML = '';
+  var lotsTxt = x.lots.length > 1 ? x.lots.map(function (L) { return num(L.shares, 0) + ' @ ' + money(L.strike); }).join(' + ') : '';
+  var gap = mk.price ? (mk.price - x.basis) : null;
+  now.appendChild(escTile('Shares held', num(x.shares, 0), lotsTxt || (Math.floor(x.shares / 100) + ' contract' + (Math.floor(x.shares / 100) === 1 ? '' : 's'))));
+  now.appendChild(escTile('Recovery', money(x.recovery), x.lots.length > 1 ? 'Average of ' + x.lots.length + ' lots' : 'The assigned strike'));
+  now.appendChild(escTile('Cost basis', money(x.basis), money(x.premium) + ' premium banked'));
+  now.appendChild(escTile('Market', mk.price ? money(mk.price) : '—', mk.label));
+  now.appendChild(escTile('Market vs basis', gap === null ? '—' : signedMoney(gap * x.shares),
+    gap === null ? '' : signedMoney(gap) + ' a share (' + signedPct(gap / x.basis) + ')', gap === null ? '' : gap >= 0 ? 'pos' : 'neg'));
+
+  // The scenario on the form.
+  var f = escForm();
+  var r = escCompute(x, f);
+  var after = $('#esAfter');
+  after.innerHTML = '';
+  $('#esResultHead').textContent = S.esc.editing ? 'Editing: ' + (S.esc.editingName || 'scenario') : 'Scenario';
+  $('#esSave').textContent = S.esc.editing ? 'Update scenario' : 'Save scenario';
+  $('#esNew').hidden = !S.esc.editing;
+  if (!r || r.error) {
+    $('#esResultSub').textContent = '';
+    $('#esExplain').textContent = r ? r.error : '';
+    $('#esSave').disabled = true;
+  } else {
+    $('#esSave').disabled = false;
+    $('#esResultSub').textContent = f.mode === 'cash' ? money(f.cash, 0) + ' at ' + money(f.price)
+      : 'To a ' + (f.targetKind === 'recovery' ? 'recovery' : 'cost basis') + ' of ' + money(f.target) + ' at ' + money(f.price);
+    after.appendChild(escTile('Buy', num(r.buy, 0) + ' sh', 'for ' + money(r.cost, 0)));
+    after.appendChild(escTile('Shares after', num(r.shares, 0), r.contracts + ' covered-call contract' + (r.contracts === 1 ? '' : 's') + (r.shares % 100 ? ' + ' + (r.shares % 100) + ' sh' : '')));
+    after.appendChild(escTile('New recovery', money(r.recovery), signedMoney(r.dRecovery) + ' from ' + money(x.recovery), r.dRecovery < 0 ? 'pos' : ''));
+    after.appendChild(escTile('New cost basis', money(r.basis), signedMoney(r.dBasis) + ' from ' + money(x.basis), r.dBasis < 0 ? 'pos' : ''));
+    after.appendChild(escTile('Market to basis', r.toBasis === null ? '—' : (r.toBasis > 0 ? '+' : '') + pct(r.toBasis, 1),
+      r.toBasis > 0 ? 'The stock needs to rise this much from ' + money(r.price) : 'Already above the new basis'));
+    $('#esExplain').textContent = 'Buying ' + num(r.buy, 0) + ' shares at ' + money(r.price) + ' adds ' + money(r.cost, 0) +
+      ' at risk. Recovery goes from ' + money(x.recovery) + ' to ' + money(r.recovery) +
+      ' and the cost basis from ' + money(x.basis) + ' to ' + money(r.basis) + ' on ' + num(r.shares, 0) + ' shares.';
+  }
+
+  // Quick look: a quarter, half, the same again and twice as many shares.
+  var lb = $('#esLadder tbody');
+  lb.innerHTML = '';
+  var round = f.lots100 ? 100 : 1, seenN = {};
+  [0.25, 0.5, 1, 2, 3].forEach(function (k) {
+    var n = Math.max(round, Math.round(x.shares * k / round) * round);
+    if (seenN[n] || !(f.price > 0)) return;
+    seenN[n] = true;
+    var a = escAfter(x, n, f.price);
+    lb.appendChild(el('tr', {}, [
+      el('td', { class: 'num', text: num(n, 0) + ' sh' }),
+      el('td', { class: 'num', text: money(a.cost, 0) }),
+      el('td', { class: 'num', text: num(a.shares, 0) }),
+      el('td', { class: 'num', text: money(a.recovery) }),
+      el('td', { class: 'num', style: 'font-weight:600', text: money(a.basis) }),
+      el('td', { class: 'num', text: a.toBasis === null ? '—' : (a.toBasis > 0 ? '+' : '') + pct(a.toBasis, 1) }),
+      el('td', { class: 'num', text: String(a.contracts) })
+    ]));
+  });
+}
+
+function escSaved() { return ((S.settings && S.settings.escapeScenarios) || []).slice(); }
+
+function storeEscSaved(list) {
+  S.settings.escapeScenarios = list;
+  write('saveSettings', { escapeScenarios: list }).then(function (res) {
+    if (res && res.ok === false) toast(res.error || 'Could not save the scenario.', true);
+  });
+}
+
+function renderEscapeSaved() {
+  var body = $('#esSaved tbody');
+  if (!body) return;
+  var list = escSaved();
+  body.innerHTML = '';
+  $('#esSavedSub').textContent = list.length ? list.length + ' saved · worked out on today’s holding' : '';
+  if (!list.length) {
+    body.appendChild(el('tr', {}, [el('td', { colspan: 10, class: 'empty', text: 'None yet. Set up a scenario above and press Save scenario.' })]));
+    return;
+  }
+  list.forEach(function (sc) {
+    var x = escHolding(sc.symbol);
+    var r = x ? escCompute(x, sc) : null;
+    var bad = !x ? 'No longer held' : (r && r.error ? r.error : '');
+    var from = sc.mode === 'cash' ? money(sc.cash, 0) + ' cash'
+      : (sc.targetKind === 'recovery' ? 'Recovery ' : 'Basis ') + money(sc.target);
+    body.appendChild(el('tr', { class: S.esc.editing === sc.id ? 'is-selected' : '' }, [
+      el('td', { text: sc.name || '—' }),
+      el('td', { style: 'font-weight:600', text: sc.symbol }),
+      el('td', { text: from + (sc.lots100 ? ' · 100s' : '') }),
+      el('td', { class: 'num', text: money(sc.price) }),
+      el('td', { class: 'num', title: bad, text: bad ? '—' : num(r.buy, 0) + ' sh' }),
+      el('td', { class: 'num', text: bad ? '—' : money(r.cost, 0) }),
+      el('td', { class: 'num', text: bad ? '—' : money(r.recovery) }),
+      el('td', { class: 'num', style: 'font-weight:600', title: bad, text: bad ? (x ? 'n/a' : 'not held') : money(r.basis) }),
+      el('td', { text: fmtDate(sc.savedAt) }),
+      el('td', { style: 'white-space:nowrap' }, [
+        el('button', { class: 'rowbtn', title: 'Load and edit', onClick: function () { escLoad(sc); } }, ['\u270e']),
+        el('button', { class: 'rowbtn', title: 'Delete', onClick: function () {
+          if (!confirm('Delete the ' + sc.symbol + ' scenario' + (sc.name ? ' "' + sc.name + '"' : '') + '?')) return;
+          if (S.esc.editing === sc.id) S.esc.editing = null;
+          storeEscSaved(escSaved().filter(function (y) { return y.id !== sc.id; }));
+          renderEscape(); toast('Scenario deleted.');
+        } }, ['\ud83d\uddd1'])
+      ])
+    ]));
+  });
+}
+
+function escSetMode(mode) {
+  S.esc.mode = mode === 'target' ? 'target' : 'cash';
+  $$('#esMode .seg-btn').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-mode') === S.esc.mode); });
+  $('#esCashField').hidden = S.esc.mode !== 'cash';
+  $('#esTargetField').hidden = S.esc.mode !== 'target';
+}
+
+function escLoad(sc) {
+  S.esc.editing = sc.id; S.esc.editingName = sc.name || sc.symbol;
+  S.esc.sym = sc.symbol; S.esc.priceTouched = true;
+  $('#esSym').value = sc.symbol;
+  $('#esPrice').value = Number(sc.price).toFixed(2);
+  $('#esCash').value = sc.cash || '';
+  $('#esTarget').value = sc.target ? Number(sc.target).toFixed(2) : '';
+  $('#esTargetKind').value = sc.targetKind || 'basis';
+  $('#esLots').checked = !!sc.lots100;
+  $('#esName').value = sc.name || '';
+  escSetMode(sc.mode);
+  renderEscape();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function wireEscape() {
+  $$('#esMode .seg-btn').forEach(function (b) {
+    b.addEventListener('click', function () { escSetMode(b.getAttribute('data-mode')); renderEscape(); });
+  });
+  $('#esSym').addEventListener('change', function () {
+    S.esc.sym = $('#esSym').value; S.esc.priceTouched = false; $('#esTarget').value = '';
+    renderEscape();
+  });
+  $('#esPrice').addEventListener('input', function () { S.esc.priceTouched = true; renderEscape(); });
+  ['#esCash', '#esTarget'].forEach(function (id) { $(id).addEventListener('input', function () { renderEscape(); }); });
+  ['#esTargetKind', '#esLots'].forEach(function (id) { $(id).addEventListener('change', function () { renderEscape(); }); });
+  $('#esNew').addEventListener('click', function () {
+    S.esc.editing = null; $('#esName').value = ''; renderEscape();
+  });
+  $('#esSave').addEventListener('click', function () {
+    var f = escForm();
+    var x = escHolding(f.symbol);
+    var r = escCompute(x, f);
+    if (!r || r.error) { toast(r ? r.error : 'Pick a holding.', true); return; }
+    var sc = { id: S.esc.editing || ('es' + Date.now().toString(36)), name: $('#esName').value.trim(), symbol: f.symbol,
+               mode: f.mode, price: f.price, cash: f.mode === 'cash' ? f.cash : null,
+               target: f.mode === 'target' ? f.target : null, targetKind: f.targetKind, lots100: f.lots100,
+               savedAt: todayIso(),
+               // As it stood when saved, for reference; the table works it out again on today's holding.
+               atSave: { buy: r.buy, recovery: Math.round(r.recovery * 100) / 100, basis: Math.round(r.basis * 100) / 100 } };
+    var list = escSaved();
+    var i = list.map(function (y) { return y.id; }).indexOf(sc.id);
+    if (i === -1) list.unshift(sc); else list[i] = sc;
+    var was = !!S.esc.editing;
+    S.esc.editing = sc.id; S.esc.editingName = sc.name || sc.symbol;
+    storeEscSaved(list);
+    renderEscape();
+    toast(was ? 'Scenario updated.' : 'Scenario saved.');
+  });
+  escSetMode('cash');
 }
 
 function wireCalculator() {
