@@ -587,7 +587,7 @@ a.btn.is-wait { opacity: .6; cursor: progress; }
  * Targets run into seven figures, and the 68px an editable mark needs clips
  * them to "525880.6" — a number that is wrong rather than merely cramped.
  */
-#yearTargetTable td .cell-edit { width: 116px; }
+#yearTargetTable td .cell-edit { width: 128px; text-align: right; }
 .actual-cell { white-space: nowrap; }
 /*
  * Build 2026-11-23: Actual and Of target show the Value and the Balance (at
@@ -1193,7 +1193,7 @@ tr.is-saving td:last-child { opacity: 1; }
   border-radius: var(--radius); padding: 11px 14px; margin-bottom: 8px;
 }
 .ck-card.is-act, .ck-card.is-past { border-left-color: var(--neg); }
-.ck-card.is-watch { border-left-color: #d9a441; }
+.ck-card.is-watch, .ck-card.is-assign { border-left-color: #d9a441; }
 .ck-card.is-ok { border-left-color: var(--pos); }
 .ck-main { display: grid; grid-template-columns: 118px 104px 92px minmax(0, 1fr) auto; gap: 14px; align-items: start; }
 .ck-sym { background: none; border: 0; padding: 0; font: inherit; font-size: 15px; font-weight: 600; color: var(--accent); cursor: pointer; }
@@ -1212,12 +1212,11 @@ tr.is-saving td:last-child { opacity: 1; }
 .ck-roll-strike { align-self: center; width: 58px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .ck-roll {
   display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 92px;
-  background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; text-align: left; cursor: pointer; color: var(--text);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; text-align: left; cursor: default; color: var(--text);
 }
-button.ck-roll:hover { border-color: var(--accent); }
 .ck-roll.is-pick { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .ck-roll.is-early { opacity: .55; }
-.ck-roll.is-none { cursor: default; opacity: .5; }
+.ck-roll.is-none { opacity: .5; }
 .ck-roll-date, .ck-roll-mid { font-size: 11px; color: var(--muted); }
 .ck-roll-val { font-family: var(--mono); font-size: 13.5px; font-weight: 600; }
 .ck-roll-val.pos { color: var(--pos); } .ck-roll-val.neg { color: var(--neg); }
@@ -1405,6 +1404,21 @@ textarea.mono, textarea.mono-sm { font-family: var(--mono); font-size: 11.5px; w
 }
 .schwab-banner.bad { background: color-mix(in srgb, var(--neg) 14%, var(--panel)); border-color: var(--neg); }
 .schwab-banner .btn { padding: 4px 11px; }
+/* Reconnecting ends with a paste, so the box for it is always there (build 2026-12-02). */
+.schwab-banner-step { display: flex; align-items: center; gap: 8px; flex: 1 1 420px; min-width: 0; flex-wrap: wrap; }
+.schwab-step { flex: 1 1 260px; min-width: 0; }
+.schwab-step-row { display: flex; gap: 8px; }
+.schwab-paste { flex: 1 1 auto; min-width: 0; width: 100%; padding: 6px 10px; font: 12px var(--mono); color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 7px; }
+.schwab-paste:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.schwab-step-row .btn { flex: 0 0 auto; white-space: nowrap; }
+.schwab-paste-msg { font-size: 12px; color: var(--muted); }
+.schwab-paste-msg:not(:empty) { margin-top: 5px; }
+.schwab-steps { margin: 14px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 14px; }
+.schwab-steps li > .hint { display: block; margin-top: 6px; }
+.schwab-steps .schwab-step-row { flex-wrap: wrap; }
+.schwab-steps .schwab-paste { flex-basis: 100%; }
+.schwab-steps li > div:first-child { margin-bottom: 7px; }
 
 /* ==========================================================================
    Trading: chart, watchlists, account
@@ -1993,8 +2007,8 @@ body.ch-side-off #chListToggle { opacity: .7; }
     </div>
     <div id="ckNote"></div>
     <div id="ckList"></div>
-    <p class="hint ck-foot">Credits are per share at the same strike: sell the new contract at the bid, buy this one back at the ask. "mid" is the
-      best to hope for; you usually fill in between. The highlighted one is where your rule points. Click any of them to fill in the Roll form.
+    <p class="hint ck-foot">Press Show credits on a contract to see what each roll pays. Credits are per share at the same strike: sell the new contract
+      at the bid, buy this one back at the ask. "mid" is the best to hope for; you usually fill in between. The highlighted one is where your rule points.
       <b>E</b> means earnings land before that date. This follows <button class="linkbtn" id="ckRules">your Rules</button> (Managing puts,
       Deep ITM puts, When a covered call goes ITM), but the percentages are built in here, so editing the text there does not change them.
       It shows what your rules say; you decide, and place the roll in thinkorswim.</p>
@@ -2017,7 +2031,7 @@ body.ch-side-off #chListToggle { opacity: .7; }
       </div>
       <div class="field">
         <label>Buy at</label>
-        <input type="number" id="esPrice" step="0.01" min="0" title="The price you would buy the extra shares at. Starts at the market; type your own limit price to change it.">
+        <input type="number" id="esPrice" step="0.5" min="0" title="The price you would buy the extra shares at. Starts at the next half dollar above the market; type your own to change it.">
       </div>
       <div class="field">
         <label>Work it out from</label>
@@ -2037,7 +2051,7 @@ body.ch-side-off #chListToggle { opacity: .7; }
       <div class="field">
         <label>Shares</label>
         <label style="text-transform:none;letter-spacing:0;font-size:13px;color:var(--text);display:flex;gap:6px;align-items:center;justify-content:flex-start;height:38px;cursor:pointer">
-          <input type="checkbox" id="esLots" style="width:16px !important;min-width:0 !important;height:16px;flex:0 0 auto;margin:0;padding:0"> In 100s (whole contracts)</label>
+          <input type="checkbox" id="esLots" checked style="width:16px !important;min-width:0 !important;height:16px;flex:0 0 auto;margin:0;padding:0"> In 100s (whole contracts)</label>
       </div>
     </div>
 
@@ -2104,10 +2118,10 @@ body.ch-side-off #chListToggle { opacity: .7; }
       <div class="field">
         <label>Status</label>
         <select id="tvStatus">
-          <option value="">All trades</option>
-          <option value="open">Open</option>
+          <option value="open" selected>Open trades</option>
           <option value="closed">Closed</option>
           <option value="rolled">Rolled at least once</option>
+          <option value="">All trades</option>
         </select>
       </div>
       <div class="spacer"></div>
@@ -2824,7 +2838,7 @@ body.ch-side-off #chListToggle { opacity: .7; }
           <div class="field wide">
             <label>Goal timelines assume (% a week)</label>
             <input type="number" id="goalWeeklyRate" step="0.05" min="0.05" max="5">
-            <span class="hint">How long each goal takes, compounding on your balance at this rate with no deposits. Kept below your 1% target to be safe.</span>
+            <span class="hint">How long each goal takes, compounding on your balance with no deposits. Left empty, it follows your all-time Compound Weekly Rate<span id="goalRateNow"></span>. Type a rate to use that instead.</span>
           </div>
           <label class="check wide">
             <input type="checkbox" id="showValueLabels">
@@ -4970,7 +4984,7 @@ function wireChrome() {
     busy('Refreshing…');
     // After anything still on its way, or the reload shows the book without it.
     S.quotes = {};
-    whenWritesSettle().then(function () { return rpc('bootstrap'); }).then(function (d) {
+    whenWritesSettle().then(function () { return rpc('bootstrap', { fresh: true }); }).then(function (d) {
       if (!d || !d.ok) { busy(''); toast((d && d.error) || 'Could not reload.', true); return; }
       S.ch.data = null; S.ac.data = null; S.wl.loaded = false;
       busy('');
@@ -7627,7 +7641,7 @@ function buildChart(key, ctx) {
                 return [pct(g.percent) + ' of ' + money(g.amount, 0) +
                           (g.allocated !== undefined ? (g.done ? ' (set aside)' : ' after the goals ahead of it') : ''),
                         g.weeksAway ? weeksText(g.weeksAway) + ' away at ' +
-                          ((S.goals && S.goals.goalWeeklyRate) || 0.75) + '% a week' : ''].filter(Boolean);
+                          goalRateText(S.goals) : ''].filter(Boolean);
               }
             }
           })
@@ -8454,6 +8468,9 @@ function showTab(view) {
 /* Jump to the Trade Viewer with this trade picked. */
 function openTradeViewer(positionId) {
   S.viewerPid = viewerRootOf(positionId);
+  // Coming from a finished trade: the list opens on Open trades, where it would not be.
+  var r = viewerRows().filter(function (x) { return x.positionId === S.viewerPid; })[0];
+  if (r && !r.isOpen && $('#tvStatus').value === 'open') $('#tvStatus').value = '';
   showTab('viewer');
 }
 
@@ -10928,6 +10945,9 @@ function escAfter(x, n, P) {
            toBasis: P > 0 ? (B1 - P) / P : null, contracts: Math.floor(S1 / 100) };
 }
 
+/* The next half dollar above the market (build 2026-12-02): 5.20 -> 5.50, 5.50 -> 6.00. */
+function escBuyDefault(px) { return px > 0 ? (Math.floor(px * 2 + 1e-9) + 1) / 2 : 0; }
+
 function escForm() {
   return {
     pick: $('#esSym').value, mode: S.esc.mode,
@@ -10982,11 +11002,12 @@ function renderEscape() {
   if (!list.length) { $('#esCashNote').hidden = true; return; }
 
   if (!S.esc.priceTouched || !Number($('#esPrice').value)) {
-    if (mk.price) $('#esPrice').value = (Math.round(mk.price * 100) / 100).toFixed(2);
+    if (mk.price) $('#esPrice').value = escBuyDefault(mk.price).toFixed(2);
   }
   if (!Number($('#esTarget').value)) {
-    // A starting target: halfway from the basis down to the market.
-    var t = mk.price && mk.price < x.basis ? (x.basis + mk.price) / 2 : x.basis * 0.95;
+    // A starting target: halfway from the basis down to the buy price.
+    var at = Number($('#esPrice').value) || mk.price;
+    var t = at && at < x.basis ? (x.basis + at) / 2 : x.basis * 0.95;
     $('#esTarget').value = (Math.round(t * 100) / 100).toFixed(2);
   }
 
@@ -11640,6 +11661,7 @@ function renderGoals() {
       ? '<strong>' + money(data.purchaseShortfall, 0) + '</strong> short of funding them all'
       : '<strong>' + money(data.unallocated, 0) + '</strong> left over after all of them');
   }
+  if (data.goals.some(function (g) { return g.weeksAway; })) parts.push('timelines at <strong>' + goalRateText(data).replace(' a week', '</strong> a week'));
   $('#goalHeadline').innerHTML = parts.join(' · ');
 
   var host = $('#goalGrid');
@@ -11948,32 +11970,36 @@ function yearProgressCell(t) {
 
 /** The target itself, edited in place. Saves on blur or Enter, reverts on Escape. */
 function yearAmountCell(t) {
+  // Reads as $41,827.31 (build 2026-12-02); the bare number while it is being typed.
+  var amount = Number(t.amount) || 0;
   var input = el('input', {
-    class: 'cell-edit', type: 'number', step: '100',
+    class: 'cell-edit', type: 'text', inputmode: 'decimal', autocomplete: 'off',
     title: 'Edit to make this figure yours',
-    value: t.amount
+    value: money(amount)
   });
-  var original = input.value;
+  var typed = function () { return Number(String(input.value).replace(/[$,\s]/g, '')); };
+  input.addEventListener('focus', function () { input.value = String(amount); input.select(); });
   function commit() {
-    if (input.value === original) return;
-    if (!Number(input.value)) { input.value = original; return; }
-    original = input.value;
+    var v = Math.round(typed() * 100) / 100;
+    if (!(v > 0) || v === amount) { input.value = money(amount); return; }
+    amount = v;
+    input.value = money(v);
     busy('Saving…');
     // Editing marks it MANUAL, which is what protects it from the next
     // re-seed. That is the whole contract of "seed, then edit".
-    write('saveYearTarget', { year: t.year, amount: input.value, source: 'MANUAL' })
+    write('saveYearTarget', { year: t.year, amount: v, source: 'MANUAL' })
       .then(function (res) {
         busy('');
         if (!res.ok) { toast(res.error, true); return; }
         S.yearTargets = res.yearTargets;
         renderYearTargets();
-        toast(t.year + ' target set to ' + money(Number(input.value), 0) + ' — yours now.');
+        toast(t.year + ' target set to ' + money(v, 0) + ' — yours now.');
       });
   }
   input.addEventListener('blur', commit);
   input.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
-    if (e.key === 'Escape') { input.value = original; input.blur(); }
+    if (e.key === 'Escape') { input.value = String(amount); input.blur(); }
   });
   return input;
 }
@@ -12508,8 +12534,15 @@ function wireProgress() {
   $('#pgTableWrap').addEventListener('scroll', function () { S.pgScrolled = true; }, { passive: true });
 }
 
+/* "1.18% a week, your all-time average": the rate goal timelines run on, and where it came from. */
+function goalRateText(data) {
+  var src = (data && data.goalRateSource) || '';
+  return ((data && data.goalWeeklyRate) || 0.75).toFixed(2) + '% a week' +
+    (src === 'allTime' ? ', your all-time average' : src === 'yours' ? ', the rate you set' : '');
+}
+
 /*
- * "≈2.8 years (143 weeks), around Mar 2029 at 0.75%/wk": how long the balance
+ * "≈2.8 years (143 weeks), around Mar 2029 at 1.18%/wk": how long the balance
  * takes to get there compounding at the goal rate. The date is what he plans
  * around; the rate is said so the figure can be judged.
  */
@@ -12519,7 +12552,7 @@ function goalEta(g, data, isPurchase) {
   when.setDate(when.getDate() + g.weeksAway * 7);
   var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   return '\u2248' + weeksText(g.weeksAway) + ', around ' + MON[when.getMonth()] + ' ' + when.getFullYear() +
-    ' at ' + (data.goalWeeklyRate || 0.75) + '%/wk' +
+    ' at ' + (data.goalWeeklyRate || 0.75).toFixed(2) + '%/wk' +
     (isPurchase && g.fundingRank > 1 ? ', after the goals ahead of it' : '');
 }
 
@@ -13128,18 +13161,21 @@ function renderSettings() {
 
   $('#weekAnchor').value = S.settings.weekAnchor || '';
 
-  $('#goalWeeklyRate').value = S.settings.goalWeeklyRate || 0.75;
+  var allTime = S.goals && S.goals.allTimeWeeklyRate > 0 ? S.goals.allTimeWeeklyRate : 0;
+  $('#goalWeeklyRate').value = S.settings.goalRateOverride > 0 ? S.settings.goalRateOverride : '';
+  $('#goalWeeklyRate').placeholder = allTime ? allTime.toFixed(2) : '0.75';
+  $('#goalRateNow').textContent = allTime ? ', now ' + allTime.toFixed(2) + '%' : '';
   $('#goalWeeklyRate').onchange = function () {
-    var v = Number(this.value);
-    if (!(v > 0)) { this.value = S.settings.goalWeeklyRate || 0.75; return; }
-    S.settings.goalWeeklyRate = v;
+    var v = Number(this.value) > 0 ? Number(this.value) : 0;
+    if (!v) this.value = '';
+    S.settings.goalRateOverride = v;
     busy('Saving\u2026');
-    write('saveSettings', { goalWeeklyRate: v })
+    write('saveSettings', { goalRateOverride: v })
       .then(function () { return rpc('bootstrap'); })
       .then(function (d) {
         busy('');
         if (d && d.ok) { S.goals = d.goals; renderGoals(); redrawCharts(); }
-        toast('Goal timelines now assume ' + v + '% a week.');
+        toast('Goal timelines now run at ' + goalRateText(S.goals) + '.');
       });
   };
   $('#weekAnchor').onchange = function () {
@@ -15119,15 +15155,15 @@ function checkRule(c, px, day, q, done) {
   var p1 = function (x) { return (Math.abs(x) * 100).toFixed(1) + '%'; };
 
   if (c.expiration < day) {
-    return say('past', 'Expired: record how it ended', 'It expired ' + fmtDate(c.expiration) + ' and is still open in your book.');
+    return say('past', 'Expired: not in your book yet', 'It expired ' + fmtDate(c.expiration) + '. Your next Schwab import closes it.');
   }
   if (!(px > 0)) return say('watch', 'No price yet', 'Waiting for the stock price.');
 
   var wk = weeksApart(day, c.expiration), last = c.expiration === day;
   if (last && done) {
     return itm > 0
-      ? say('past', 'Likely assigned', 'It closed ' + p1(itm) + ' in the money. Once Schwab confirms it, record the assignment.')
-      : say('past', 'Expired: record how it ended', 'It closed ' + p1(itm) + ' out of the money. A move after hours can still get it assigned, so check Schwab first.');
+      ? say('past', 'Likely assigned', 'It closed ' + p1(itm) + ' in the money. Once Schwab shows the assignment, your next import records it.')
+      : say('past', 'Expired', 'It closed ' + p1(itm) + ' out of the money. A move after hours can still get it assigned; your next Schwab import settles it either way.');
   }
   var dte = Math.round((isoMs(c.expiration) - isoMs(day)) / 86400000);
   // "Would need half a day's range to get there" is the rule's test for safely out of the money.
@@ -15189,12 +15225,36 @@ function checkRule(c, px, day, q, done) {
     var far = under ? dte >= 21 : wk >= wks;
     var run = itm >= 0.20 ? ' It has run a long way: your rule is not to adjust mid-spike, and to wait for a 10\u201320% pullback to roll up.' : '';
     if (far && (itm >= 0.05 || under)) {
+      // The 21-day line falls over a weekend: 21 days on a Friday is 18 on Monday.
+      if (under && dte - 3 < 21 && new Date(isoMs(day)).getUTCDay() === 5) {
+        return say('act', 'Roll today to stay over 21 days', p1(itm) + ' in the money. ' + where + ' It has ' + dte + ' days left, and ' + (dte - 3) + ' by Monday.' + run, { up: true, week: wk + 1, days: 22 });
+      }
       return say('watch', 'Roll up only if it pays', p1(itm) + ' in the money. ' + where + ' With ' + dte + ' days left it is already far enough out.' + run, { up: true, week: wk + 1 });
     }
     return say('act', 'Roll up and out', p1(itm) + ' in the money. ' + where + run, { up: true, week: Math.max(wks || 0, 1), days: min });
   }
   if (gap / K <= 0.02) return say('watch', 'Near the strike', money(gap) + ' under. ' + where + ' If it keeps climbing, roll up and out at the touch.', { up: true, week: Math.max(wk, 1) });
   return say('ok', 'Leave it', p1(itm) + ' out of the money.');
+}
+
+/*
+ * Build 2026-12-02: a put whose rule says roll, when no roll at its strike
+ * pays anything within the six weeks Schwab was asked about. LST stops there
+ * and takes the shares, so the card says that instead of "Roll 4+ weeks out".
+ * Null when the rule stands: something pays, the strike is not listed on
+ * those dates (a different problem), or the credits are not in yet.
+ */
+function assignRule(c, rule, chain, picked, day) {
+  if (c.type === 'CALL' || rule.level !== 'act' || picked.pick) return null;
+  if (!chain || chain.error || !chain.current) return null;
+  var later = chain.rolls.filter(function (r) { return r.listed && Math.abs(r.strike - c.strike) < 0.001; });
+  if (!later.length || later.some(function (r) { return r.creditMid * 100 > ROLL_FEES; })) return null;
+  var wk = weeksApart(day, c.expiration), far = Math.max.apply(null, later.map(function (r) { return weeksApart(day, r.date); }));
+  return Object.assign({}, rule, {
+    level: 'assign', head: wk <= 0 ? 'Take assignment' : 'No roll pays: headed for assignment', week: null, up: false,
+    why: (rule.itm * 100).toFixed(1) + '% in the money, and nothing at ' + money(c.strike) + ' pays a credit within ' + weeksWord(far) + '. ' +
+      (wk <= 0 ? 'Your rule is to take the shares, then sell calls.' : 'Your rule is not to go further out than that. It can ease as expiration gets closer; otherwise take the shares.')
+  });
 }
 
 /*
@@ -15244,7 +15304,7 @@ function checkRows() {
     if (t.isLive) live[t.positionId] = t;
     if (t.costBasis !== null && t.costBasis !== undefined) basis[t.positionId] = t.costBasis;
   });
-  var rank = { past: 0, act: 1, watch: 2, ok: 3 };
+  var rank = { past: 0, act: 1, assign: 2, watch: 3, ok: 4 };
   return ((S.report && S.report.positions) || []).filter(function (p) {
     return p.outcome === 'OPEN' && (p.optionType === 'PUT' || p.optionType === 'CALL');
   }).map(function (p) {
@@ -15261,6 +15321,8 @@ function checkRows() {
     var chain = S.check.rows[checkKey(c)] || null;
     var res = researchFor(c.symbol);
     var picked = chain && !chain.error ? pickRoll(c, rule, chain.rolls, day) : { pick: null, none: '' };
+    var take = assignRule(c, rule, chain, picked, day);
+    if (take) { rule = take; picked = { pick: null, none: '' }; }
     return { c: c, q: q, px: px, rule: rule, chain: chain, pick: picked.pick, none: picked.none,
              earnings: res && res.nextEarnings && res.nextEarnings >= day ? res.nextEarnings : '' };
   }).sort(function (a, b) {
@@ -15351,14 +15413,12 @@ function rollChip(row, r) {
     el('span', { class: 'ck-roll-date', text: label }), el('span', { class: 'ck-roll-val', text: 'not listed' })]);
   var each = function (x) { return x === null || x === undefined ? '\u2014' : signedMoney(x * 100 * c.qty - ROLL_FEES * c.qty); };
   var debit = r.credit !== null && r.credit < 0;
-  return el('button', {
-    type: 'button',
+  return el('div', {
     class: 'ck-roll' + (isPick ? ' is-pick' : '') + (early ? ' is-early' : ''),
     title: 'Roll to ' + fmtDate(r.date) + ' at ' + money(r.strike) + '. Sell at the bid ' + money(r.bid) + ', buy back at the ask ' + money(row.chain.current.ask) +
       '.\nFor ' + c.qty + (c.qty === 1 ? ' contract' : ' contracts') + ' after fees: ' + each(r.credit) + ' at those prices, ' + each(r.creditMid) + ' at the mid.' +
       (r.probOtm !== null && r.probOtm !== undefined ? '\nChance it finishes out of the money: ' + Math.round(r.probOtm * 100) + '%.' : '') +
-      (earn ? '\nEarnings ' + fmtDate(row.earnings) + ' land before this date.' : '') + '\nClick to fill in the Roll form.',
-    onClick: function () { rollFromCheck(row, r); }
+      (earn ? '\nEarnings ' + fmtDate(row.earnings) + ' land before this date.' : '')
   }, [
     el('span', { class: 'ck-roll-date' }, [label + ' \u00b7 ' + (w === 0 ? 'this wk' : w + ' wk'), earn ? el('b', { class: 'ck-earn', text: ' E' }) : null]),
     el('span', { class: 'ck-roll-val' + (r.credit > 0 ? ' pos' : debit ? ' neg' : ''), text: r.credit === null ? 'no bid' : creditText(r.credit) }),
@@ -15366,21 +15426,13 @@ function rollChip(row, r) {
   ]);
 }
 
-function rollFromCheck(row, r) {
-  openRollModal(row.c.positionId, false, {
-    newExpiration: r ? r.date : '', newStrike: r ? r.strike : row.c.strike, mark: row.px,
-    closeHint: row.chain && row.chain.current ? 'ask ' + row.chain.current.ask.toFixed(2) + ' \u00b7 mid ' + row.chain.current.mid.toFixed(2) : '',
-    openHint: r ? 'bid ' + r.bid.toFixed(2) + ' \u00b7 mid ' + r.mid.toFixed(2) : ''
-  });
-}
-
 function checkCard(row) {
   var c = row.c, rule = row.rule, day = etToday();
   var dte = daysUntil(c.expiration);
   var itmText = row.px === null || rule.level === 'past' ? '\u2014' : (Math.abs(rule.itm) * 100).toFixed(1) + '% ' + (rule.itm > 0 ? 'ITM' : 'OTM');
   var chg = row.q && row.q.changePct !== null && row.q.changePct !== undefined && row.q.isToday ? row.q.changePct : null;
-  var wanted = rule.level === 'act' || rule.level === 'watch';
-  var showRolls = rule.level !== 'past' && (S.check.open[c.positionId] !== undefined ? S.check.open[c.positionId] : wanted && rule.week !== null);
+  // Build 2026-12-02: credits stay folded until asked for, on every contract.
+  var showRolls = rule.level !== 'past' && !!S.check.open[c.positionId];
 
   // One expiration a week per strike (the last listed that week), nearest first.
   var groups = [];
@@ -15401,7 +15453,7 @@ function checkCard(row) {
   if (showRolls && row.none) notes.push(row.none);
   if (row.pick) {
     var p = row.pick;
-    if (!(p.credit > 0)) notes.push('That credit is only there near the mid; at the bid and ask it is ' + creditText(p.credit) + '.');
+    if (showRolls && !(p.credit > 0)) notes.push('That credit is only there near the mid; at the bid and ask it is ' + creditText(p.credit) + '.');
     if (c.type !== 'CALL' && rule.itm >= 0.10 && p.creditMid * 100 <= 15) {
       notes.push('It pays about ' + money(p.creditMid * 100, 0) + ' a contract. At $10\u201315, your rule says to look at assignment and covered calls instead.');
     }
@@ -15431,11 +15483,11 @@ function checkCard(row) {
       ]),
       el('div', { class: 'ck-act' }, [
         rule.level === 'past'
-          ? el('button', { class: 'btn btn-xs', type: 'button', onClick: function () { openCheckOutcome(c.positionId); } }, ['Record outcome'])
-          : el('button', { class: 'btn btn-xs' + (rule.level === 'act' ? ' btn-primary' : ''), type: 'button', onClick: function () { rollFromCheck(row, row.pick); } }, ['Log roll']),
+          ? el('button', { class: 'btn btn-xs', type: 'button', onClick: function () { showTab('import'); } }, ['Import from Schwab'])
+          : null,
         schwabOk() ? el('button', { class: 'btn btn-ghost btn-xs', type: 'button', onClick: function () { openChart(c.symbol, { positionId: c.positionId }); } }, ['Chart']) : null,
         groups.length ? el('button', { class: 'btn btn-ghost btn-xs', type: 'button', 'aria-expanded': showRolls ? 'true' : 'false',
-          onClick: function () { S.check.open[c.positionId] = !showRolls; renderCheck(); } }, [showRolls ? 'Hide credits' : 'Credits']) : null
+          onClick: function () { S.check.open[c.positionId] = !showRolls; renderCheck(); } }, [showRolls ? 'Hide credits' : 'Show credits']) : null
       ])
     ]),
     showRolls && groups.length ? el('div', { class: 'ck-rolls' }, groups.map(function (g) {
@@ -15470,18 +15522,12 @@ function renderCheck() {
     box.appendChild(el('div', { class: 'panel' }, [el('div', { class: 'empty', text: 'No open contracts to check.' })]));
     return;
   }
-  [['past', 'Close out in your book'], ['act', 'Your rule says roll'], ['watch', 'Keep an eye on'], ['ok', 'Nothing to do']].forEach(function (g) {
+  [['past', 'Finished: waiting for your import'], ['act', 'Your rule says roll'], ['assign', 'No roll pays'], ['watch', 'Keep an eye on'], ['ok', 'Nothing to do']].forEach(function (g) {
     var mine = rows.filter(function (r) { return r.rule.level === g[0]; });
     if (!mine.length) return;
     box.appendChild(el('h2', { class: 'ck-group is-' + g[0] }, [g[1] + ' ', el('span', { text: String(mine.length) })]));
     mine.forEach(function (r) { box.appendChild(checkCard(r)); });
   });
-}
-
-/* The leg to mark Expired / Assigned: the same dialog the Trades tab opens. */
-function openCheckOutcome(pid) {
-  var t = (S.trades || []).filter(function (x) { return x.positionId === pid && x.isLive; })[0];
-  if (t) openTradeModal(t);
 }
 
 function wireCheck() {
@@ -15552,14 +15598,46 @@ function authLink(label, cls) {
   return a;
 }
 
+/*
+ * Build 2026-12-02: his Schwab login ends on a page Google will not show, so
+ * pasting that page's address IS the last step, not a fallback. It sits next
+ * to every Reconnect button, and goes in the moment it is pasted: Schwab's
+ * code only lasts about 30 seconds.
+ */
+function schwabPasteStep() {
+  var paste = el('input', { type: 'text', class: 'schwab-paste', placeholder: 'https://script.google.com/…/usercallback?code=…', 'aria-label': 'Address of the page Schwab sent you to',
+    autocomplete: 'off', spellcheck: 'false' });
+  var btn = el('button', { class: 'btn', type: 'button' }, ['Finish connecting']);
+  var msg = el('div', { class: 'schwab-paste-msg', role: 'status' });
+  var go = function () {
+    var v = paste.value.trim();
+    if (!v || btn.disabled) return;
+    if (!/[?&]code=/.test(v)) { msg.textContent = 'That address has no code= in it. Copy the whole address of the page Schwab sent you to.'; return; }
+    btn.disabled = true; msg.textContent = 'Connecting…';
+    rpc('schwabFinishAuth', v).then(function (r) {
+      btn.disabled = false;
+      if (!r || !r.ok) {
+        msg.textContent = /invalid_grant|expired/i.test((r && r.error) || '') ? 'That code had already run out (they last about 30 seconds). Press the login button again and paste the new address.' : (r && r.error) || 'That did not work.';
+        paste.value = '';
+        return;
+      }
+      clearInterval(S.schwabPoll); S.schwabWaiting = false;
+      setSchwab(r.schwab); toast('Schwab connected.');
+    }, function (e) { btn.disabled = false; msg.textContent = e.message; });
+  };
+  paste.addEventListener('paste', function () { setTimeout(go, 0); });
+  paste.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+  btn.addEventListener('click', go);
+  return el('div', { class: 'schwab-step' }, [el('div', { class: 'schwab-step-row' }, [paste, btn]), msg]);
+}
+
 function waitForSchwab() {
   var before = (S.schwab || {}).connectedAt || '';
   var n = 0;
   clearInterval(S.schwabPoll);
   S.schwabWaiting = true;
-  renderSchwabSettings();
   S.schwabPoll = setInterval(function () {
-    if (++n > 75) { clearInterval(S.schwabPoll); S.schwabWaiting = false; renderSchwabSettings(); return; }
+    if (++n > 75) { clearInterval(S.schwabPoll); S.schwabWaiting = false; return; }
     rpc('schwabStatus').then(function (r) {
       if (r && r.ok && r.schwab.connected && r.schwab.connectedAt !== before) {
         clearInterval(S.schwabPoll);
@@ -15594,7 +15672,11 @@ function renderSchwabBanner() {
   var b = $('#schwabBanner'), dot = $('#schwabDot');
   dot.hidden = !(st === 'expiring' || st === 'expired');
   dot.classList.toggle('bad', st === 'expired');
-  if (st !== 'expiring' && st !== 'expired') { b.hidden = true; return; }
+  if (st !== 'expiring' && st !== 'expired') { b.hidden = true; b.removeAttribute('data-st'); return; }
+  // Redrawn every minute for its countdown, but never under a box he is using.
+  var box = b.querySelector('.schwab-paste');
+  if (box && b.getAttribute('data-st') === st && (box === document.activeElement || box.value)) return;
+  b.setAttribute('data-st', st);
   b.hidden = false;
   b.className = 'schwab-banner' + (st === 'expired' ? ' bad' : '');
   b.innerHTML = '';
@@ -15602,7 +15684,8 @@ function renderSchwabBanner() {
     el('span', { text: st === 'expired'
       ? 'Your Schwab login has run out (Schwab makes it last 7 days). Live prices, charts and chains are off until you reconnect.'
       : 'Your Schwab login runs out in ' + fmtLeft(s.msLeft) + '. Reconnecting takes a few seconds and resets the 7 days.' }),
-    authLink('Reconnect Schwab', st === 'expired' ? 'btn-primary' : '')
+    authLink('Reconnect Schwab', st === 'expired' ? 'btn-primary' : ''),
+    el('div', { class: 'schwab-banner-step' }, [el('span', { text: 'Then paste the address of the page it ends on:' }), schwabPasteStep()])
   ]);
 }
 
@@ -15620,7 +15703,9 @@ function renderTradingGates() {
       el('p', { class: 'prose', style: 'margin:0 auto 14px', text: msg + (isLists ? ' Your lists still work; scanning needs Schwab.' : '') }),
       st === 'nokeys'
         ? el('button', { class: 'btn btn-primary', onClick: function () { showTab('settings'); setTimeout(function () { $('#schwabPanel').scrollIntoView({ block: 'start' }); }, 50); } }, ['Open Schwab settings'])
-        : authLink(st === 'expired' ? 'Reconnect Schwab' : 'Connect to Schwab')
+        : el('div', {}, [authLink(st === 'expired' ? 'Reconnect Schwab' : 'Connect to Schwab'),
+            // Expired shows the banner, which has the paste step already.
+            st === 'expired' ? null : el('div', { style: 'margin-top:12px' }, [schwabPasteStep()])])
     ])])]);
   });
 }
@@ -15671,7 +15756,7 @@ function renderSchwabSettings() {
       el('dt', { text: 'Callback URL' }), el('dd', { text: s.callbackUrl || '' })
     ]);
     nodes.push(dl);
-    var acts = [authLink(st === 'off' ? 'Connect to Schwab' : 'Reconnect', st === 'on' ? '' : 'btn-primary')];
+    var acts = [];
     if (st === 'on' || st === 'expiring') {
       acts.push(el('button', { class: 'btn', id: 'sTest', onClick: function () {
         var btn = this; btn.disabled = true; btn.textContent = 'Testing…';
@@ -15689,8 +15774,12 @@ function renderSchwabSettings() {
         rpc('schwabDisconnect').then(function (r) { if (r && r.ok) setSchwab(r.schwab); });
       } }, ['Disconnect']));
     }
-    nodes.push(el('div', { class: 'row-actions' }, acts));
-    if (S.schwabWaiting) nodes.push(el('p', { class: 'hint', text: 'Waiting for the Schwab login to finish in the other tab… This updates by itself.' }));
+    nodes.push(el('ol', { class: 'schwab-steps' }, [
+      el('li', {}, [authLink(st === 'off' ? 'Connect to Schwab' : 'Reconnect', st === 'on' ? '' : 'btn-primary'),
+        el('span', { class: 'hint', text: 'Sign in at Schwab in the new tab and approve. It ends on a Google page saying “Authorization is required”; that is expected.' })]),
+      el('li', {}, [el('div', { text: 'Copy that page’s whole address and paste it here within 30 seconds:' }), schwabPasteStep()])
+    ]));
+    if (acts.length) nodes.push(el('div', { class: 'row-actions' }, acts));
     if ((s.accounts || []).length > 1) {
       var sel = el('select', { onChange: function () {
         rpc('setSchwabAccount', this.value).then(function (r) { if (r && r.ok) { S.schwab = r.schwab; S.ac.data = null; toast('Using account ••' + r.schwab.account + '.'); } });
@@ -15698,18 +15787,6 @@ function renderSchwabSettings() {
       sel.value = s.account;
       nodes.push(el('div', { class: 'field' }, [el('label', { text: 'Account' }), sel]));
     }
-    var paste = el('input', { type: 'text', placeholder: 'https://script.google.com/macros/d/…/usercallback?code=…', style: 'width:100%' });
-    nodes.push(el('details', { class: 'hint', style: 'margin-top:10px' }, [
-      el('summary', { text: 'The login page did not come back?' }),
-      el('p', { text: 'After you sign in, Schwab sends that tab to the callback URL above. If that page shows an error instead of "Schwab is connected", copy its whole address from the address bar and paste it here.' }),
-      paste,
-      el('div', { class: 'row-actions' }, [el('button', { class: 'btn', onClick: function () {
-        rpc('schwabFinishAuth', paste.value).then(function (r) {
-          if (!r || !r.ok) { toast((r && r.error) || 'That did not work.', true); return; }
-          setSchwab(r.schwab); toast('Schwab connected.');
-        });
-      } }, ['Finish connecting'])])
-    ]));
   }
   nodes.push(el('p', { class: 'hint', style: 'margin-top:10px', text:
     'Schwab makes the login last 7 days, then asks you to sign in again — the app warns you the day before. ' +
@@ -16329,7 +16406,8 @@ function paintChain() {
   var sel = S.ch.sel && S.ch.sel.key && S.ch.sel.key.indexOf(c.symbol + '|' + c.type + '|' + x.date + '|') === 0 ? S.ch.sel : null;
   x.rows.forEach(function (r) {
     var key = chainSelKey(c, x, r), isSel = sel && sel.key === key;
-    var price = isSel && sel.price > 0 ? sel.price : r.mid;
+    // No bid, no buyer: 0% until he types a price of his own (build 2026-12-02).
+    var noBid = !(r.bid > 0), price = isSel && sel.price > 0 ? sel.price : noBid ? 0 : r.mid;
     var w = chainWeekly(c, x, r, price);
     var tr = el('tr', { class: (r.pick ? 'pick-row' : '') + (r.itm ? ' itm-row' : '') + (isSel ? ' is-sel' : ''), 'data-strike': String(r.strike),
       onClick: function () { selectChainRow(c, x, r); } }, [
@@ -16337,9 +16415,9 @@ function paintChain() {
       el('td', { class: 'num', text: r.bid ? r.bid.toFixed(2) : '—' }),
       el('td', { class: 'num', text: r.ask ? r.ask.toFixed(2) : '—' }),
       el('td', { class: 'num', text: r.last ? r.last.toFixed(2) : '—' }),
-      el('td', { class: 'num w-cell' + (w >= c.target ? ' pos' : ''), title: (isSel ? 'At your price ' : 'At the mid ') + money(price) + ' ÷ ' +
+      el('td', { class: 'num w-cell' + (w >= c.target ? ' pos' : ''), title: noBid && !(price > 0) ? 'No bid: nobody is buying this contract right now' : (isSel ? 'At your price ' : 'At the mid ') + money(price) + ' ÷ ' +
         (put ? 'strike ' + money(r.strike) : 'stock ' + money(c.underlying)) + ' ÷ ' + x.weeks + (x.weeks === 1 ? ' week' : ' weeks'),
-        text: price > 0 ? (w * 100).toFixed(2) + '%' : '—' }),
+        text: price > 0 || noBid ? (w * 100).toFixed(2) + '%' : '—' }),
       el('td', { class: 'num', text: pctOr(r.probOtm) }),
       el('td', { class: 'num', text: pctOr(r.probTouch) }),
       el('td', { class: 'num', text: r.iv === null || r.iv === undefined ? '—' : r.iv.toFixed(1) + '%' }),
@@ -16365,7 +16443,7 @@ function paintChain() {
 function selectChainRow(c, x, r) {
   var key = chainSelKey(c, x, r);
   if (S.ch.sel && S.ch.sel.key === key) return;
-  S.ch.sel = { key: key, price: r.mid, qty: (S.ch.sel && S.ch.sel.qty) || 1 };
+  S.ch.sel = { key: key, price: r.bid > 0 ? r.mid : 0, qty: (S.ch.sel && S.ch.sel.qty) || 1 };
   S.ch.chainScrolled = true;   // keep the table where it is
   var wrap = $('#chChain').closest('.table-wrap'), top = wrap ? wrap.scrollTop : 0;
   paintChain();
@@ -16381,7 +16459,7 @@ function paintTicket(c, x) {
   host.hidden = !r;
   if (!r) return;
   var put = c.type === 'PUT';
-  var priceIn = el('input', { type: 'number', step: '0.01', min: '0', value: (sel.price || r.mid || 0).toFixed(2), title: 'The price you would sell at' });
+  var priceIn = el('input', { type: 'number', step: '0.01', min: '0', value: (sel.price || (r.bid > 0 ? r.mid : 0) || 0).toFixed(2), title: 'The price you would sell at' });
   var qtyIn = el('input', { type: 'number', step: '1', min: '1', class: 'qty', value: String(sel.qty || 1), title: 'Contracts' });
   var figs = el('span', { style: 'display:contents' });
   var fig = function (label, val) { return el('span', { class: 't-fig' }, [el('span', { text: label }), el('span', { text: val })]); };
@@ -16400,7 +16478,7 @@ function paintTicket(c, x) {
     ]);
     // The selected row's W% follows the typed price.
     var cell = document.querySelector('#chChain tbody tr.is-sel td.w-cell');
-    if (cell) { cell.textContent = p > 0 ? (w * 100).toFixed(2) + '%' : '—'; cell.classList.toggle('pos', w >= c.target); }
+    if (cell) { cell.textContent = p > 0 || !(r.bid > 0) ? (w * 100).toFixed(2) + '%' : '—'; cell.classList.toggle('pos', w >= c.target); }
   };
   priceIn.addEventListener('input', update);
   qtyIn.addEventListener('input', update);
@@ -17536,6 +17614,30 @@ function openScannerRules() {
  */
 var SCAN_CHUNK = 60;
 
+/*
+ * Build 2026-12-02: industries come from outside sites that can be slow or
+ * silent, so they are asked for after the figures are on screen, once per
+ * ticker per visit.
+ */
+function fillIndustries(list) {
+  S.wl.askedInd = S.wl.askedInd || {};
+  var scan = S.wl.scans[list];
+  var want = ((scan && scan.rows) || []).filter(function (r) { return !r.industry && !S.wl.askedInd[r.symbol]; }).map(function (r) { return r.symbol; });
+  if (!want.length) return;
+  want.forEach(function (s) { S.wl.askedInd[s] = 1; });
+  rpc('getProfiles', want).then(function (x) {
+    if (!x || !x.ok) return;
+    var any = false;
+    Object.keys(S.wl.scans).forEach(function (l) {
+      (S.wl.scans[l].rows || []).forEach(function (r) {
+        var p = x.profiles[r.symbol];
+        if (p && p.industry && !r.industry) { r.industry = p.industry; r.sector = p.sector; r.industrySource = p.source; any = true; }
+      });
+    });
+    if (any) { saveScansLocal(); paintWatchTable(); paintSideList(); }
+  }, function () {});
+}
+
 function runScanNow(opts) {
   opts = opts || {};
   var syms = currentListSymbols();
@@ -17569,7 +17671,9 @@ function runScanNow(opts) {
   };
   var next = function () {
     btn.textContent = label(k);
-    rpc('runScan', chunks[k], {}, { force: !!opts.force }).then(function (r) {
+    // A call that never answers must not leave the list saying "Scanning" for good.
+    var late = new Promise(function (ok, no) { setTimeout(function () { no(new Error('Schwab did not answer within two minutes.')); }, 120000); });
+    Promise.race([rpc('runScan', chunks[k], {}, { force: !!opts.force }), late]).then(function (r) {
       if (!r || !r.ok) { fail(r && r.error); return; }
       if (!merged) merged = r;
       else {
@@ -17586,6 +17690,7 @@ function runScanNow(opts) {
       S.wl.scans[list] = merged;
       saveScansLocal();
       paintWatchTable(); paintSideList();
+      fillIndustries(list);
       // Tickers added while it ran get scanned too.
       if (list === S.wl.cur && currentListSymbols().some(function (x) { return !merged.rows.some(function (y) { return y.symbol === x; }); })) setTimeout(maybeAutoScan, 100);
       if (activeView() === 'chart' && !S.ch.sym && merged.rows[0]) loadChart(merged.rows[0].symbol);
