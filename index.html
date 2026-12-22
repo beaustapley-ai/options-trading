@@ -1919,13 +1919,14 @@ body.ch-side-off #chListToggle { opacity: .7; }
     Build 2026-11-26. LST's Escape Calculator: what buying more shares of an
     assigned ticker does to its recovery price and cost basis. Two ways in, as
     in LST: the cash you have to put in, or the basis (or recovery) you want
-    to reach. Only tickers you hold shares in can be picked. Worked out in the
-    browser from the report; scenarios saved in settings (escapeScenarios).
+    to reach. Picks are the shares held and (build 2026-11-30) every open put,
+    worked out as if it were assigned at its strike. Worked out in the browser
+    from the report; scenarios saved in settings (escapeScenarios).
   -->
   <section class="view" data-view="escape">
     <div class="filterbar">
       <div class="field">
-        <label>Holding</label>
+        <label>Position</label>
         <select id="esSym"></select>
       </div>
       <div class="field">
@@ -1941,7 +1942,7 @@ body.ch-side-off #chListToggle { opacity: .7; }
       </div>
       <div class="field" id="esCashField">
         <label>Cash to add</label>
-        <input type="number" id="esCash" step="100" min="0" value="5000">
+        <input type="number" id="esCash" step="any" min="0" title="Starts at your Available plus the collateral behind puts expiring this week. Type your own amount to change it.">
       </div>
       <div class="field" id="esTargetField" hidden>
         <label>Target <select id="esTargetKind" style="font-size:11px;padding:1px 4px;margin-left:4px"><option value="basis">cost basis</option><option value="recovery">recovery</option></select></label>
@@ -1954,8 +1955,11 @@ body.ch-side-off #chListToggle { opacity: .7; }
       </div>
     </div>
 
+    <p class="prose" id="esCashNote" style="font-size:12px;max-width:none"></p>
+    <p class="prose" id="esAssume" style="max-width:none" hidden></p>
+
     <div class="panel" id="esEmpty" hidden>
-      <div class="panel-body"><p class="prose" style="margin:0">No assigned shares right now. The Escape Calculator works on tickers you hold shares in — once a put is assigned, pick it here to see what adding shares would do to its recovery price and cost basis.</p></div>
+      <div class="panel-body"><p class="prose" style="margin:0">No assigned shares or open puts right now. Once you have either, pick it here to see what adding shares would do to its recovery price and cost basis.</p></div>
     </div>
 
     <div id="esMain">
@@ -1963,7 +1967,7 @@ body.ch-side-off #chListToggle { opacity: .7; }
       <div class="panel">
         <div class="panel-head" style="flex-wrap:wrap;align-items:center"><h2 id="esResultHead">Scenario</h2><span class="panel-sub" id="esResultSub"></span>
           <span class="panel-tools" style="flex-wrap:wrap">
-            <input type="text" id="esName" placeholder="Name (optional)" style="font-size:12px;padding:3px 8px;width:170px">
+            <input type="text" id="esName" placeholder="Name (optional)" style="font-size:12px;padding:3px 8px;width:170px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px">
             <button class="btn btn-xs" id="esSave">Save scenario</button>
             <button class="btn btn-ghost btn-xs" id="esNew" hidden>New</button>
           </span></div>
@@ -2002,7 +2006,7 @@ body.ch-side-off #chListToggle { opacity: .7; }
         </table>
       </div>
     </div>
-    <p class="prose" style="font-size:12px">LST: adding risk to lower the basis is rare — only on a re-researched, high-conviction name, after the drop has settled, never just because it is losing. Doubling the shares moves the recovery about halfway to the price you buy at. Figures are worked out on today’s holding, so a saved scenario updates as premium comes in.</p>
+    <p class="prose" style="font-size:12px">LST: adding risk to lower the basis is rare — only on a re-researched, high-conviction name, after the drop has settled, never just because it is losing. Doubling the shares moves the recovery about halfway to the price you buy at. Figures are worked out on today’s position, so a saved scenario updates as premium comes in, and one saved on an open put carries on with the shares if it is assigned.</p>
   </section>
 
   <section class="view" data-view="viewer">
@@ -7982,7 +7986,7 @@ function loadQuotes(symbols) {
     renderOpenPositions();
     renderHeaderFigures(); renderHoldings(); paintYearBalances(); paintProgressBalance();
     if (S.viewerData) { paintViewerItm(S.viewerData); paintViewerResearch(S.viewerData); }
-    if ($('section.view.is-active[data-view="escape"]')) renderEscape(true);
+    if ($('section.view.is-active[data-view="escape"]')) renderEscape();
   }, function () { needQuotes._busy = false; });
 }
 
@@ -10217,11 +10221,15 @@ function reloadProjection() {
    before premium) and the cost basis (recovery less every premium banked).
      cash mode:   shares = cash / buy price (whole shares, or 100s)
      target mode: shares = held x (basis - target) / (target - buy price)
-   Only holdings can be picked. The holding's figures come from the report,
-   so a combined holding (two puts assigned) is one line here, as everywhere.
+   The holding's figures come from the report, so a combined holding (two
+   puts assigned) is one line here, as everywhere.
+
+   Build 2026-11-30: open puts can be picked too, as if assigned at the strike
+   (joining any shares already held on the ticker, as a real assignment does),
+   and the cash starts at Available + the collateral of puts expiring this week.
    ========================================================================== */
 
-S.esc = { sym: '', mode: 'cash', editing: null, priceTouched: false };
+S.esc = { pick: '', mode: 'cash', editing: null, priceTouched: false, cashTouched: false };
 
 /* Every ticker with shares held: from the Shares record, else an assignment marked on the put. */
 function escapeHoldings() {
@@ -10230,7 +10238,7 @@ function escapeHoldings() {
     if (!h.open || !(h.shares > 0) || h.costBasis === null || h.costBasis === undefined) return;
     var sym = String(h.symbol).toUpperCase();
     seen[sym] = true;
-    out.push({ symbol: sym, shares: h.shares, recovery: h.recovery || h.avgPrice || h.assignedStrike,
+    out.push({ key: sym, symbol: sym, shares: h.shares, recovery: h.recovery || h.avgPrice || h.assignedStrike,
                basis: h.costBasis, premium: h.totalCredited, lots: h.lots || [], chain: (h.chains || [])[0], h: h });
   });
   ((S.report && S.report.positions) || []).forEach(function (p) {
@@ -10239,18 +10247,159 @@ function escapeHoldings() {
     var sym = String(p.underlying).toUpperCase();
     if (seen[sym] || !g.shares) return;
     seen[sym] = true;
-    out.push({ symbol: sym, shares: g.shares, recovery: g.assignedStrike, basis: g.assignedStrike - g.net / g.shares,
+    out.push({ key: sym, symbol: sym, shares: g.shares, recovery: g.assignedStrike, basis: g.assignedStrike - g.net / g.shares,
                premium: g.net, lots: (g.lots || []).map(function (L) { return { date: L.date, shares: L.shares, strike: L.strike }; }),
                chain: p.positionId, h: { symbol: sym, avgPrice: g.assignedStrike } });
   });
   return out.sort(function (a, b) { return a.symbol < b.symbol ? -1 : 1; });
 }
 
-function escHolding(sym) {
-  return escapeHoldings().filter(function (x) { return x.symbol === sym; })[0] || null;
+function escOpenPuts() {
+  return ((S.report && S.report.positions) || []).filter(function (p) {
+    return p.outcome === 'OPEN' && p.optionType === 'PUT' && p.strike > 0 && p.qty > 0;
+  }).sort(function (a, b) {
+    var ka = (a.expiration || '9') + a.underlying, kb = (b.expiration || '9') + b.underlying;
+    return ka < kb ? -1 : ka > kb ? 1 : a.strike - b.strike;
+  });
 }
 
-function escMarket(x) { return x ? holdingPrice(x.h) : { price: 0, label: '' }; }
+/*
+ * Open puts as if assigned: 100 shares a contract at the strike, with the
+ * whole chain's premium (rolls included) off the basis -- the same projected
+ * basis Open positions shows. Shares already held on the ticker are averaged
+ * in. Two or more open puts on one ticker also get an "all of them" entry.
+ * Keys: 'P:<positionId>' for one put, 'A:<SYM>' for all on the ticker.
+ */
+function escapePuts(holdings) {
+  var bySym = {}, out = [];
+  var make = function (key, sym, puts) {
+    var held = holdings.filter(function (x) { return x.symbol === sym; })[0] || null;
+    var shares = 0, cost = 0, premium = 0, lots = [];
+    if (held) {
+      shares = held.shares; cost = held.recovery * held.shares;
+      lots = held.lots.length ? held.lots.slice() : [{ shares: held.shares, strike: held.recovery }];
+    }
+    var basisCost = held ? held.basis * held.shares : 0;
+    puts.forEach(function (p) {
+      var n = p.qty * 100;
+      shares += n; cost += p.strike * n; basisCost += p.strike * n - p.net; premium += p.net;
+      lots.push({ date: p.expiration, shares: n, strike: p.strike });
+    });
+    return { key: key, symbol: sym, shares: shares, recovery: cost / shares, basis: basisCost / shares,
+             premium: premium + (held ? held.premium : 0), lots: lots, puts: puts, held: held,
+             h: held ? held.h : { symbol: sym } };
+  };
+  escOpenPuts().forEach(function (p) {
+    var sym = String(p.underlying).toUpperCase();
+    (bySym[sym] = bySym[sym] || []).push(p);
+    out.push(make('P:' + p.positionId, sym, [p]));
+  });
+  Object.keys(bySym).sort().forEach(function (sym) {
+    if (bySym[sym].length > 1) out.push(make('A:' + sym, sym, bySym[sym]));
+  });
+  return out;
+}
+
+function escapePicks() {
+  var held = escapeHoldings();
+  return held.concat(escapePuts(held));
+}
+
+/*
+ * The position a pick (or a saved scenario) is about today. A put that has
+ * since been assigned carries on as the shares held; one that expired or was
+ * bought back is null.
+ */
+function escFind(key, picks) {
+  picks = picks || escapePicks();
+  var at = function (k) { return picks.filter(function (x) { return x.key === k; })[0] || null; };
+  var hit = at(key);
+  if (hit || !key) return hit;
+  if (key.indexOf('P:') === 0) {
+    var p = ((S.report && S.report.positions) || []).filter(function (y) { return y.positionId === key.slice(2); })[0];
+    return p && p.group && p.group.open ? at(String(p.underlying).toUpperCase()) : null;
+  }
+  if (key.indexOf('A:') === 0) {
+    var sym = key.slice(2);
+    return picks.filter(function (x) { return x.puts && x.symbol === sym; })[0] || at(sym);
+  }
+  return null;
+}
+
+function escPutText(p) { return money(p.strike) + ' put' + (p.qty > 1 ? ' ×' + num(p.qty, 0) : '') + ' exp ' + fmtDate(p.expiration); }
+
+function escPutItm(p) {
+  var m = quoteFor(p.underlying);
+  return m > 0 && m < p.strike;
+}
+
+function escLabel(x) {
+  var sh = num(x.shares, 0) + ' sh';
+  if (!x.puts) return x.symbol + ' · ' + sh + (x.lots.length > 1 ? ' (' + x.lots.length + ' lots)' : '');
+  var held = x.held ? ' + ' + num(x.held.shares, 0) + ' held' : '';
+  if (x.puts.length > 1) return x.symbol + ' · all ' + x.puts.length + ' puts' + held + ' · ' + sh;
+  return x.symbol + ' · ' + escPutText(x.puts[0]) + held + (escPutItm(x.puts[0]) ? ' · ITM' : '');
+}
+
+function escMarket(x) {
+  if (!x) return { price: 0, label: '' };
+  if (!x.puts || x.held) return holdingPrice(x.h);
+  // Nothing held, so there is no "at cost" to fall back on: the last mark, else nothing.
+  var q = quoteInfo(x.symbol);
+  return q && q.price > 0 ? { price: q.price, live: q.source === 'LIVE', label: quoteLabel(q) } : { price: 0, label: 'No price yet' };
+}
+
+/*
+ * The cash to start from: Available (cash not behind any put) plus the
+ * collateral of every put expiring by this Sunday, which comes free if it
+ * expires worthless. A put picked as assigned is left out: its collateral is
+ * what pays for the shares.
+ */
+function escCashDefault(x) {
+  var m = (S.report && S.report.metrics) || {};
+  var end = mondayOnOrAfterC(new Date());
+  end.setDate(end.getDate() + 6);
+  var last = isoDateC(end);
+  var own = {};
+  ((x && x.puts) || []).forEach(function (p) { own[p.positionId] = true; });
+  var week = escOpenPuts().filter(function (p) { return p.expiration && p.expiration <= last; });
+  var free = week.filter(function (p) { return !own[p.positionId]; });
+  var sum = function (l) { return l.reduce(function (s, p) { return s + (p.collateral || 0); }, 0); };
+  var avail = Number(m.available) || 0;
+  return { available: avail, puts: free, collateral: sum(free), left: week.length - free.length,
+           itm: free.filter(escPutItm), total: Math.max(0, Math.round((avail + sum(free)) * 100) / 100) };
+}
+
+function renderEscCashNote(d) {
+  var note = $('#esCashNote');
+  note.innerHTML = '';
+  note.hidden = S.esc.mode !== 'cash';
+  var bits = d.puts.map(function (p) { return p.underlying + ' ' + money(p.collateral, 0); }).join(', ');
+  note.appendChild(document.createTextNode(
+    (S.esc.cashTouched ? 'Your own amount. The default is ' : 'Cash to add is ') + money(d.total) + ': ' +
+    money(d.available) + ' available' +
+    (d.puts.length ? (' + ' + money(d.collateral, 0) + ' collateral from ' + d.puts.length + ' put' + (d.puts.length === 1 ? '' : 's') + ' expiring this week (' + bits + ')')
+                   : (d.left ? ', and no other puts expiring this week' : ', and no puts expiring this week')) + '.' +
+    (d.itm.length ? ' ' + d.itm.map(function (p) { return p.underlying; }).join(', ') + (d.itm.length === 1 ? ' is' : ' are') +
+      ' below the strike now, so ' + money(d.itm.reduce(function (s, p) { return s + p.collateral; }, 0), 0) + ' of that may go to shares instead.' : '') + ' '));
+  if (S.esc.cashTouched) {
+    note.appendChild(el('button', { class: 'linkbtn', id: 'esCashReset', onClick: function () { S.esc.cashTouched = false; renderEscape(); } }, ['Use the default']));
+  }
+}
+
+function renderEscAssume(x, mk) {
+  var box = $('#esAssume');
+  box.hidden = !(x && x.puts);
+  if (box.hidden) return;
+  var one = x.puts.length === 1, p = x.puts[0];
+  var own = x.puts.reduce(function (s, y) { return s + (y.collateral || 0); }, 0);
+  box.textContent = 'Not assigned yet. This assumes your ' + x.symbol + ' ' + x.puts.map(escPutText).join(' and ') +
+    (one ? ' is assigned at its strike' : ' are all assigned at their strikes') +
+    (x.held ? ', joining the ' + num(x.held.shares, 0) + ' shares you hold' : '') + '. ' +
+    (one ? 'Its' : 'Their') + ' ' + money(own, 0) + ' of collateral pays for those shares, so it is not in the cash to add.' +
+    (mk.price && x.puts.every(function (y) { return mk.price >= y.strike; })
+      ? ' The stock is above the strike now; type the lower price you expect in Buy at to plan for a drop.' : '');
+}
 
 /*
  * The scenario's numbers. x = holding, price = buy price, mode/cash/target as
@@ -10292,7 +10441,7 @@ function escAfter(x, n, P) {
 
 function escForm() {
   return {
-    symbol: $('#esSym').value, mode: S.esc.mode,
+    pick: $('#esSym').value, mode: S.esc.mode,
     price: Number($('#esPrice').value) || 0,
     cash: Number($('#esCash').value) || 0,
     target: Number($('#esTarget').value) || 0,
@@ -10309,28 +10458,40 @@ function escTile(label, value, sub, cls) {
   ]);
 }
 
-function renderEscape(quotesOnly) {
-  var list = escapeHoldings();
+function renderEscape() {
+  var list = escapePicks();
   var sel = $('#esSym');
   if (!sel) return;
-  var want = S.esc.sym || sel.value || (list[0] && list[0].symbol) || '';
-  if (!list.some(function (x) { return x.symbol === want; })) want = list[0] ? list[0].symbol : '';
-  if (!quotesOnly || sel.options.length !== list.length) {
+  var x = escFind(S.esc.pick || sel.value, list) || list[0] || null;
+  var want = x ? x.key : '';
+  // Rebuilt only when the choices change, so a price arriving does not shut an open list.
+  var sig = list.map(function (y) { return y.key; }).join('|');
+  if (sel.getAttribute('data-sig') !== sig) {
     sel.innerHTML = '';
-    list.forEach(function (x) {
-      sel.appendChild(el('option', { value: x.symbol, text: x.symbol + ' · ' + num(x.shares, 0) + ' sh' + (x.lots.length > 1 ? ' (' + x.lots.length + ' lots)' : '') }));
+    [['Assigned shares', false], ['Open puts, if assigned', true]].forEach(function (g) {
+      var items = list.filter(function (y) { return !!y.puts === g[1]; });
+      if (!items.length) return;
+      sel.appendChild(el('optgroup', { label: g[0] }, items.map(function (y) { return el('option', { value: y.key }); })));
     });
+    sel.setAttribute('data-sig', sig);
   }
+  $$('#esSym option').forEach(function (o, i) {
+    var t = escLabel(list[i]);
+    if (o.textContent !== t) o.textContent = t;
+  });
   sel.value = want;
-  S.esc.sym = want;
+  S.esc.pick = want;
   $('#esEmpty').hidden = !!list.length;
   $('#esMain').hidden = !list.length;
-  needQuotes(list.map(function (x) { return x.symbol; }));
-  renderEscapeSaved();
-  if (!list.length) return;
-
-  var x = escHolding(want);
+  needQuotes(list.map(function (y) { return y.symbol; }));
+  renderEscapeSaved(list);
+  var dc = escCashDefault(x);
+  if (!S.esc.cashTouched) $('#esCash').value = dc.total % 1 ? dc.total.toFixed(2) : String(dc.total);
+  renderEscCashNote(dc);
   var mk = escMarket(x);
+  renderEscAssume(x, mk);
+  if (!list.length) { $('#esCashNote').hidden = true; return; }
+
   if (!S.esc.priceTouched || !Number($('#esPrice').value)) {
     if (mk.price) $('#esPrice').value = (Math.round(mk.price * 100) / 100).toFixed(2);
   }
@@ -10344,9 +10505,9 @@ function renderEscape(quotesOnly) {
   now.innerHTML = '';
   var lotsTxt = x.lots.length > 1 ? x.lots.map(function (L) { return num(L.shares, 0) + ' @ ' + money(L.strike); }).join(' + ') : '';
   var gap = mk.price ? (mk.price - x.basis) : null;
-  now.appendChild(escTile('Shares held', num(x.shares, 0), lotsTxt || (Math.floor(x.shares / 100) + ' contract' + (Math.floor(x.shares / 100) === 1 ? '' : 's'))));
-  now.appendChild(escTile('Recovery', money(x.recovery), x.lots.length > 1 ? 'Average of ' + x.lots.length + ' lots' : 'The assigned strike'));
-  now.appendChild(escTile('Cost basis', money(x.basis), money(x.premium) + ' premium banked'));
+  now.appendChild(escTile(x.puts ? 'Shares if assigned' : 'Shares held', num(x.shares, 0), lotsTxt || (Math.floor(x.shares / 100) + ' contract' + (Math.floor(x.shares / 100) === 1 ? '' : 's'))));
+  now.appendChild(escTile('Recovery', money(x.recovery), x.lots.length > 1 ? 'Average of ' + x.lots.length + ' lots' : x.puts ? 'The put’s strike' : 'The assigned strike'));
+  now.appendChild(escTile('Cost basis', money(x.basis), money(x.premium) + ' premium banked' + (x.puts ? ', rolls included' : '')));
   now.appendChild(escTile('Market', mk.price ? money(mk.price) : '—', mk.label));
   now.appendChild(escTile('Market vs basis', gap === null ? '—' : signedMoney(gap * x.shares),
     gap === null ? '' : signedMoney(gap) + ' a share (' + signedPct(gap / x.basis) + ')', gap === null ? '' : gap >= 0 ? 'pos' : 'neg'));
@@ -10408,31 +10569,33 @@ function storeEscSaved(list) {
   });
 }
 
-function renderEscapeSaved() {
+function renderEscapeSaved(picks) {
   var body = $('#esSaved tbody');
   if (!body) return;
   var list = escSaved();
   body.innerHTML = '';
-  $('#esSavedSub').textContent = list.length ? list.length + ' saved · worked out on today’s holding' : '';
+  $('#esSavedSub').textContent = list.length ? list.length + ' saved · worked out on today’s position' : '';
   if (!list.length) {
     body.appendChild(el('tr', {}, [el('td', { colspan: 10, class: 'empty', text: 'None yet. Set up a scenario above and press Save scenario.' })]));
     return;
   }
   list.forEach(function (sc) {
-    var x = escHolding(sc.symbol);
+    var x = escFind(sc.pick || sc.symbol, picks);
+    var wasPut = /^[PA]:/.test(sc.pick || '');
     var r = x ? escCompute(x, sc) : null;
-    var bad = !x ? 'No longer held' : (r && r.error ? r.error : '');
+    var bad = !x ? (wasPut ? 'The put is no longer open' : 'No longer held') : (r && r.error ? r.error : '');
     var from = sc.mode === 'cash' ? money(sc.cash, 0) + ' cash'
       : (sc.targetKind === 'recovery' ? 'Recovery ' : 'Basis ') + money(sc.target);
     body.appendChild(el('tr', { class: S.esc.editing === sc.id ? 'is-selected' : '' }, [
       el('td', { text: sc.name || '—' }),
-      el('td', { style: 'font-weight:600', text: sc.symbol }),
+      el('td', { style: 'font-weight:600' }, [sc.symbol, x && x.puts ? el('div', { style: 'font-weight:400;font-size:11px;color:var(--muted)',
+        text: x.puts.length > 1 ? 'all ' + x.puts.length + ' puts, if assigned' : escPutText(x.puts[0]) + ', if assigned' }) : null]),
       el('td', { text: from + (sc.lots100 ? ' · 100s' : '') }),
       el('td', { class: 'num', text: money(sc.price) }),
       el('td', { class: 'num', title: bad, text: bad ? '—' : num(r.buy, 0) + ' sh' }),
       el('td', { class: 'num', text: bad ? '—' : money(r.cost, 0) }),
       el('td', { class: 'num', text: bad ? '—' : money(r.recovery) }),
-      el('td', { class: 'num', style: 'font-weight:600', title: bad, text: bad ? (x ? 'n/a' : 'not held') : money(r.basis) }),
+      el('td', { class: 'num', style: 'font-weight:600', title: bad, text: bad ? (x ? 'n/a' : wasPut ? 'put closed' : 'not held') : money(r.basis) }),
       el('td', { text: fmtDate(sc.savedAt) }),
       el('td', { style: 'white-space:nowrap' }, [
         el('button', { class: 'rowbtn', title: 'Load and edit', onClick: function () { escLoad(sc); } }, ['\u270e']),
@@ -10455,9 +10618,12 @@ function escSetMode(mode) {
 }
 
 function escLoad(sc) {
+  var x = escFind(sc.pick || sc.symbol);
+  if (!x) { toast(sc.symbol + (sc.pick && sc.pick !== sc.symbol ? ': that put is no longer open.' : ' is no longer held.'), true); return; }
   S.esc.editing = sc.id; S.esc.editingName = sc.name || sc.symbol;
-  S.esc.sym = sc.symbol; S.esc.priceTouched = true;
-  $('#esSym').value = sc.symbol;
+  S.esc.pick = x.key; S.esc.priceTouched = true;
+  // A target scenario has no cash of its own, so the default stands there.
+  S.esc.cashTouched = sc.mode === 'cash';
   $('#esPrice').value = Number(sc.price).toFixed(2);
   $('#esCash').value = sc.cash || '';
   $('#esTarget').value = sc.target ? Number(sc.target).toFixed(2) : '';
@@ -10474,21 +10640,24 @@ function wireEscape() {
     b.addEventListener('click', function () { escSetMode(b.getAttribute('data-mode')); renderEscape(); });
   });
   $('#esSym').addEventListener('change', function () {
-    S.esc.sym = $('#esSym').value; S.esc.priceTouched = false; $('#esTarget').value = '';
+    S.esc.pick = $('#esSym').value; S.esc.priceTouched = false; $('#esPrice').value = ''; $('#esTarget').value = '';
     renderEscape();
   });
   $('#esPrice').addEventListener('input', function () { S.esc.priceTouched = true; renderEscape(); });
-  ['#esCash', '#esTarget'].forEach(function (id) { $(id).addEventListener('input', function () { renderEscape(); }); });
+  $('#esCash').addEventListener('input', function () { S.esc.cashTouched = true; renderEscape(); });
+  // Left empty, it goes back to the default.
+  $('#esCash').addEventListener('change', function () { if ($('#esCash').value === '') { S.esc.cashTouched = false; renderEscape(); } });
+  $('#esTarget').addEventListener('input', function () { renderEscape(); });
   ['#esTargetKind', '#esLots'].forEach(function (id) { $(id).addEventListener('change', function () { renderEscape(); }); });
   $('#esNew').addEventListener('click', function () {
-    S.esc.editing = null; $('#esName').value = ''; renderEscape();
+    S.esc.editing = null; S.esc.cashTouched = false; $('#esName').value = ''; renderEscape();
   });
   $('#esSave').addEventListener('click', function () {
     var f = escForm();
-    var x = escHolding(f.symbol);
+    var x = escFind(f.pick);
     var r = escCompute(x, f);
-    if (!r || r.error) { toast(r ? r.error : 'Pick a holding.', true); return; }
-    var sc = { id: S.esc.editing || ('es' + Date.now().toString(36)), name: $('#esName').value.trim(), symbol: f.symbol,
+    if (!r || r.error) { toast(r ? r.error : 'Pick a position.', true); return; }
+    var sc = { id: S.esc.editing || ('es' + Date.now().toString(36)), name: $('#esName').value.trim(), symbol: x.symbol, pick: x.key,
                mode: f.mode, price: f.price, cash: f.mode === 'cash' ? f.cash : null,
                target: f.mode === 'target' ? f.target : null, targetKind: f.targetKind, lots100: f.lots100,
                savedAt: todayIso(),
