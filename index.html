@@ -1174,6 +1174,69 @@ tr.is-saving td:last-child { opacity: 1; }
   line-height: 1.45;
 }
 
+/* ------------------------------------------------- 3 PM check (build 2026-12-01) */
+.tab-count {
+  display: inline-block; min-width: 17px; padding: 0 5px; margin-left: 3px; border-radius: 9px;
+  background: var(--neg); color: #fff; font-size: 11px; font-weight: 600; line-height: 17px; text-align: center;
+}
+.ck-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.ck-top .hint { margin: 0; }
+.ck-top .spacer { flex: 1 1 auto; }
+.ck-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  border: 1px solid color-mix(in srgb, #d9a441 55%, var(--line)); border-radius: var(--radius); padding: 9px 13px; margin-bottom: 12px;
+}
+.ck-group { margin: 18px 0 8px; font-size: 13px; font-weight: 600; }
+.ck-group span { color: var(--muted); font-weight: 400; margin-left: 2px; }
+.ck-card {
+  background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--line);
+  border-radius: var(--radius); padding: 11px 14px; margin-bottom: 8px;
+}
+.ck-card.is-act, .ck-card.is-past { border-left-color: var(--neg); }
+.ck-card.is-watch { border-left-color: #d9a441; }
+.ck-card.is-ok { border-left-color: var(--pos); }
+.ck-main { display: grid; grid-template-columns: 118px 104px 92px minmax(0, 1fr) auto; gap: 14px; align-items: start; }
+.ck-sym { background: none; border: 0; padding: 0; font: inherit; font-size: 15px; font-weight: 600; color: var(--accent); cursor: pointer; }
+.ck-sym:hover { text-decoration: underline; }
+.ck-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.ck-sub.pos { color: var(--pos); } .ck-sub.neg { color: var(--neg); }
+.ck-num, .ck-itm { font-family: var(--mono); font-size: 14px; font-variant-numeric: tabular-nums; line-height: 1.45; }
+.ck-itm { font-weight: 600; }
+.ck-itm.neg { color: var(--neg); }
+.ck-head-line { font-weight: 600; font-size: 14px; }
+.ck-why { color: var(--muted); font-size: 12.5px; margin-top: 2px; max-width: 78ch; }
+.ck-notes { font-size: 12.5px; margin-top: 5px; max-width: 78ch; }
+.ck-act { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.ck-rolls { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.ck-roll-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: stretch; }
+.ck-roll-strike { align-self: center; width: 58px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.ck-roll {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 92px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; text-align: left; cursor: pointer; color: var(--text);
+}
+button.ck-roll:hover { border-color: var(--accent); }
+.ck-roll.is-pick { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.ck-roll.is-early { opacity: .55; }
+.ck-roll.is-none { cursor: default; opacity: .5; }
+.ck-roll-date, .ck-roll-mid { font-size: 11px; color: var(--muted); }
+.ck-roll-val { font-family: var(--mono); font-size: 13.5px; font-weight: 600; }
+.ck-roll-val.pos { color: var(--pos); } .ck-roll-val.neg { color: var(--neg); }
+.ck-earn { color: #d9a441; }
+.ck-foot { margin-top: 16px; max-width: 100ch; line-height: 1.55; }
+@media (max-width: 820px) {
+  .ck-main { grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 14px; }
+  .ck-px, .ck-itm { text-align: right; }
+  .ck-say, .ck-act { grid-column: 1 / -1; }
+  .ck-act { justify-content: flex-start; }
+  .ck-act .btn { padding: 7px 12px; }
+  .ck-roll { flex: 1 1 88px; min-width: 88px; max-width: 140px; }
+  .ck-roll-strike { width: 100%; }
+}
+
+/* A long choice in a picker must not push the page wider than the phone. */
+.filterbar .field { max-width: 100%; min-width: 0; }
+.filterbar .field select { max-width: 100%; }
+
 /* ------------------------------------------------------------------ rules */
 .rules-search input { min-width: 240px; }
 .rules-tags { align-self: flex-end; }
@@ -1554,6 +1617,7 @@ body.ch-side-off #chListToggle { opacity: .7; }
 
   <nav class="tabs subnav" id="tabs" hidden>
     <button class="tab is-active" data-view="dashboard" data-group="dashboard">Dashboard</button>
+    <button class="tab" data-view="check" data-group="dashboard">3 PM Check <span class="tab-count" id="checkCount" hidden></span></button>
     <button class="tab" data-view="trades" data-group="trades">Trades</button>
     <button class="tab" data-view="practice" data-group="trades">Practice</button>
     <button class="tab" data-view="viewer" data-group="trades">Trade Viewer</button>
@@ -1570,6 +1634,7 @@ body.ch-side-off #chListToggle { opacity: .7; }
     <button class="tab" data-view="settings" data-group="tools">Settings</button>
   </nav>
 
+  <div class="schwab-banner bad" id="bookBanner" hidden></div>
   <div class="schwab-banner" id="schwabBanner" hidden></div>
 
   <!-- ============================================================ DASHBOARD -->
@@ -1754,7 +1819,7 @@ body.ch-side-off #chListToggle { opacity: .7; }
             <th data-sort="returnPct" class="num" title="That premium against the collateral behind it">Return</th>
             <th data-sort="weeklyReturnPct" class="num" title="The return spread over the trade's life: first sale to final expiration">Weekly</th>
             <th data-sort="lifeDays" class="num" title="Days from the first sale to the final expiration">Life</th>
-            <th data-sort="market" class="num" title="Live price from Google Finance (delayed up to 20 minutes)">Market</th>
+            <th data-sort="market" class="num" title="The stock's price now: from Schwab when it is connected, otherwise Google Finance (delayed up to 20 minutes). Updates every minute while the market is open.">Market</th>
             <th data-sort="itmPct" class="num" title="How far the stock is past the strike, against the stock price: a put is in the money below its strike, a call above it. Blank when out of the money.">ITM</th>
             <th data-sort="costBasis" class="num" title="What a share would cost if assigned. Green while the market is above it, red while below.">Cost Basis</th>
             <th data-sort="analystTarget" class="num" title="Estimated value, realistic rather than optimistic: the lower of halfway between the analysts' low and average 12-month targets, and half the upside their average implies from the close the day it was fetched. Fetched when you first trade a ticker, then re-worked every Monday. Hover a value for the figures behind it; click to type your own.">Estimated</th>
@@ -1914,6 +1979,27 @@ body.ch-side-off #chListToggle { opacity: .7; }
     sold at against the market, what it made, and the running return and cost
     basis. For pulling real examples out of the book.
   -->
+  <!-- ============================================================= 3 PM CHECK -->
+  <!--
+    Build 2026-12-01. Every open contract against his rolling rules, with what
+    each roll would pay now (Schwab). Drawn by renderCheck().
+  -->
+  <section class="view" data-view="check">
+    <div class="ck-top">
+      <p class="hint" id="ckWhen"></p>
+      <div class="spacer"></div>
+      <span class="hint" id="ckStamp"></span>
+      <button class="btn" id="ckRefresh">Refresh credits</button>
+    </div>
+    <div id="ckNote"></div>
+    <div id="ckList"></div>
+    <p class="hint ck-foot">Credits are per share at the same strike: sell the new contract at the bid, buy this one back at the ask. "mid" is the
+      best to hope for; you usually fill in between. The highlighted one is where your rule points. Click any of them to fill in the Roll form.
+      <b>E</b> means earnings land before that date. This follows <button class="linkbtn" id="ckRules">your Rules</button> (Managing puts,
+      Deep ITM puts, When a covered call goes ITM), but the percentages are built in here, so editing the text there does not change them.
+      It shows what your rules say; you decide, and place the roll in thinkorswim.</p>
+  </section>
+
   <!-- ======================================================= ESCAPE CALCULATOR -->
   <!--
     Build 2026-11-26. LST's Escape Calculator: what buying more shares of an
@@ -2944,7 +3030,7 @@ body.ch-side-off #chListToggle { opacity: .7; }
 .gh-viewbar .gh-btn { margin-left: auto; }
 body.ot-viewer .group[data-group="trading"], body.ot-viewer .group[data-group="goals"],
 body.ot-viewer .group[data-group="library"], body.ot-viewer .group[data-group="tools"],
-body.ot-viewer .tab[data-view="practice"],
+body.ot-viewer .tab[data-view="practice"], body.ot-viewer .tab[data-view="check"],
 body.ot-viewer .rowbtn, body.ot-viewer .tile-tools, body.ot-viewer .tile-remove,
 body.ot-viewer [title="Remove from the dashboard"], body.ot-viewer [title^="Edit this chart"],
 body.ot-viewer #btnSaveView, body.ot-viewer #btnNewChart, body.ot-viewer #btnNewPosition,
@@ -3002,7 +3088,7 @@ body.ot-viewer input.cell-edit { pointer-events: none; border-color: transparent
   /* ---------------------------------------------------------------- transport */
 
   function post(fn, args, useAs) {
-    var body = { fn: fn, args: args || [] };
+    var body = { fn: fn, args: args || [], pack: 1 };   // pack: trade lists as columns + rows (build 2026-12-01)
     if (session) body.token = session.token;
     if (useAs && viewAs) body.as = viewAs.uid;
     return fetch(EXEC, {
@@ -3027,8 +3113,39 @@ body.ot-viewer input.cell-edit { pointer-events: none; border-color: transparent
         err.auth = !!j.__auth; err.view = !!j.__view; err.viewOnly = !!j.__viewOnly;
         throw err;
       }
+      if (j.r && j.r.trades && j.r.trades.__cols) j.r.trades = unpackRows(j.r.trades);
       return j.r;
     });
+  }
+
+  /* { __cols, __rows } back to a list of rows. An older Code.gs sends the list itself. */
+  function unpackRows(p) {
+    var cols = p.__cols, n = cols.length;
+    return p.__rows.map(function (r) {
+      var o = {};
+      for (var i = 0; i < n; i++) o[cols[i]] = r[i];
+      return o;
+    });
+  }
+
+  /*
+   * Whose book the page may keep a copy of on this device (build 2026-12-01):
+   * the signed-in person's own, while their session is good. Never one being
+   * viewed, so losing access to it leaves nothing behind.
+   */
+  window.otBookKey = function () {
+    if (!session || viewAs || !session.user || !session.user.uid) return '';
+    try {
+      var p = JSON.parse(atob(String(session.token).split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));
+      if (p.e && Number(p.e) < Date.now()) return '';
+    } catch (e) { return ''; }
+    return session.user.uid;
+  };
+
+  /* Sign-out: the kept copy goes too. Waits for it, but not for long. */
+  function forgetBook() {
+    var done = typeof window.otForgetBook === 'function' ? window.otForgetBook() : Promise.resolve();
+    return Promise.race([done, new Promise(function (ok) { setTimeout(ok, 800); })]).catch(function () {});
   }
 
   /* An app call: as the person being viewed, if any. */
@@ -3122,16 +3239,18 @@ body.ot-viewer input.cell-edit { pointer-events: none; border-color: transparent
   function signedIn(res) {
     var last = '';
     try { last = localStorage.getItem(LKEY) || ''; } catch (e) {}
-    if (last && last !== res.user.uid) clearAppStorage([]);
+    var other = last && last !== res.user.uid;
+    if (other) clearAppStorage([]);
     setJson(SKEY, { token: res.token, user: res.user });
     setJson(VKEY, null);
     try { localStorage.setItem(LKEY, res.user.uid); } catch (e) {}
-    location.replace(location.pathname + location.search);
+    (other ? forgetBook() : Promise.resolve()).then(function () { location.replace(location.pathname + location.search); });
   }
 
   function signedOut(message) {
     session = null; viewAs = null;
     setJson(SKEY, null); setJson(VKEY, null);
+    forgetBook();
     showSignIn(message || '');
   }
 
@@ -3355,7 +3474,7 @@ body.ot-viewer input.cell-edit { pointer-events: none; border-color: transparent
     menu.appendChild(h('div', { class: 'gh-sep' }));
     menu.appendChild(item('Sign out', function () {
       clearAppStorage([LKEY]);
-      location.replace(location.pathname + location.search);
+      forgetBook().then(function () { location.replace(location.pathname + location.search); });
     }));
     var r = anchor.getBoundingClientRect();
     menu.style.top = (r.bottom + 6) + 'px';
@@ -4134,6 +4253,8 @@ function busy(text) { S.busyText = text || ''; paintSaveState(); }
 function paintSaveState() {
   var t = S.busyText;
   if (!t && W.pending) t = W.pending > 1 ? 'Saving ' + W.pending + ' changes\u2026' : 'Saving\u2026';
+  // Build 2026-12-01: the saved copy is on screen while the sheet is being read.
+  if (!t && S.stale && !S.staleError) t = 'Updating\u2026';
   var node = $('#saveState');
   if (node) node.textContent = t;
 }
@@ -4154,11 +4275,15 @@ function paintSaveState() {
  * Never rejects: a failure resolves as { ok:false, error } so every caller's
  * existing `if (!res.ok)` handles it.
  */
-var W = { chain: Promise.resolve(), pending: 0 };
+var W = { chain: Promise.resolve(), pending: 0, started: 0 };
+
+/* Saves that only remember how the screen is arranged: they change no figure. */
+var PREFERENCE_WRITES = { saveUiState: 1, saveView: 1, deleteView: 1, setDefaultView: 1, saveCustomChart: 1, deleteCustomChart: 1 };
 
 function write(name) {
   var args = Array.prototype.slice.call(arguments);
   W.pending++;
+  if (name !== 'saveUiState') W.started++;        // where the filter bar sits is not a change to the book
   paintSaveState();
   var run = W.chain.then(function () {
     return rpc.apply(null, args).then(function (res) {
@@ -4170,6 +4295,9 @@ function write(name) {
   W.chain = run;
   return run.then(function (res) {
     W.pending--;
+    // The book changed (or may have): remembered reports are out of date.
+    if (!PREFERENCE_WRITES[name]) S.reportCache = {};
+    saveBookSoon();
     if (res && res.viewsDirty) scheduleViewRebuild();
     paintSaveState();
     return res;
@@ -4201,7 +4329,21 @@ function takeReport(report, sentOpts) {
   if (!report || report.ok === false) return;
   S.reportSeq++;
   S.report = report;
+  keepReport(sentOpts || reportOpts(), report);
   if (sentOpts && JSON.stringify(sentOpts) !== JSON.stringify(reportOpts())) reloadReport();
+}
+
+/*
+ * Build 2026-12-01: reports already worked out are kept until the next change
+ * to the book, so going back to a Period or Ticker does not ask the sheet
+ * again. Keyed by the filters and the day ("This month" moves on).
+ */
+S.reportCache = {};
+function reportKey(opts) { return todayIso() + '|' + JSON.stringify([opts.from || null, opts.to || null, opts.symbols || null]); }
+function isUnfiltered(opts) { return !opts.from && !opts.to && !(opts.symbols && opts.symbols.length); }
+function keepReport(opts, report) {
+  S.reportCache[reportKey(opts)] = report;
+  if (isUnfiltered(opts)) S.baseReport = report;
 }
 
 /* A trade list from the server, with every unconfirmed edit laid back over it. */
@@ -4430,14 +4572,6 @@ function bootStalled() {
 }
 
 /**
- * Two calls, on purpose.
- *
- * `ping` is tiny — it proves the deployment, the authorisation, the runtime
- * and google.script.run all work. `bootstrap` is the big one. Doing them
- * separately means a failure can say WHICH half broke, instead of leaving a
- * spinner that could mean any of six things.
- */
-/**
  * ping worked, bootstrap did not. That rules out the deployment, the runtime,
  * authorisation and the plumbing — so say what it actually leaves.
  */
@@ -4458,8 +4592,262 @@ function bootSlow(p) {
     '</div>';
 }
 
+/* ------------------------------------- the book, kept on this device (build 2026-12-01) */
+
+/*
+ * Opening the app used to wait on the sheet: two trips to Google, one after
+ * the other, before anything was drawn. Now the last copy of the book is kept
+ * in this browser (IndexedDB) and drawn at once, while the sheet is read
+ * behind it. The header says "Updating…" until the live book is in.
+ *
+ * - One copy per signed-in person, and only of their own book: never someone
+ *   else's opened as a viewer. Cleared on sign-out. The page's bridge says
+ *   whose it is (otBookKey); without the bridge nothing is kept.
+ * - Changes made before the live book arrives wait in the write queue until it
+ *   has, so they are never overwritten by it.
+ * - Live prices are not kept: a price is either current or not shown.
+ */
+var BOOK_FORMAT = 1;                    // bump when the saved shape changes
+var BOOK_MAX_AGE = 7 * 86400000;
+
+function bookKey() {
+  try { return typeof window.otBookKey === 'function' ? window.otBookKey() || '' : ''; } catch (e) { return ''; }
+}
+
+function bookStore(mode, work) {
+  return new Promise(function (resolve, reject) {
+    var req = indexedDB.open('otBook', 1);
+    req.onupgradeneeded = function () { req.result.createObjectStore('book'); };
+    req.onerror = function () { reject(req.error); };
+    req.onsuccess = function () {
+      var db = req.result, out;
+      var tx = db.transaction('book', mode);
+      out = work(tx.objectStore('book'));
+      tx.oncomplete = function () { db.close(); resolve(out ? out.result : undefined); };
+      tx.onabort = tx.onerror = function () { db.close(); reject(tx.error); };
+    };
+  });
+}
+
+/* The saved copy, or null: none, too old, another format, or the browser will not say within a second. */
+function readBook(key) {
+  if (!key || typeof indexedDB === 'undefined') return Promise.resolve(null);
+  var tag = bookTag(false);
+  if (!tag) return Promise.resolve(null);
+  var read = bookStore('readonly', function (st) { return st.get(key); }).then(function (x) {
+    if (!x || x.format !== BOOK_FORMAT || x.tag !== tag || Date.now() - x.at > BOOK_MAX_AGE) return null;
+    return { at: x.at, data: JSON.parse(x.json) };
+  }, function () { return null; });
+  var late = new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 1000); });
+  return Promise.race([read, late]).catch(function () { return null; });
+}
+
+/* Signing out clears localStorage, and with it this tag: a copy left on disk is then unreadable to the app. */
+function bookTag(make) {
+  var t = lsGet('bookTag');
+  if (!t && make) { t = newClientId(); lsSet('bookTag', t); }
+  return t || '';
+}
+
+window.otForgetBook = function () {
+  clearTimeout(saveBookSoon._t);
+  S.bookOff = true;
+  try { localStorage.removeItem('bookTag'); } catch (e) {}
+  if (typeof indexedDB === 'undefined') return Promise.resolve();
+  return bookStore('readwrite', function (st) { st.clear(); }).catch(function () {});
+};
+
+/* What is kept: everything bootstrap sends, as it stands now. */
+function bookNow() {
+  return Object.assign({}, S.bootFixed, {
+    ok: true, settings: S.settings, report: S.baseReport, goals: S.goals, yearTargets: S.yearTargets,
+    rateWindows: (S.rateContext || {}).windows || [], trades: S.trades, cash: S.cash, shares: S.shares,
+    watchlist: S.watchlist, sheetUrl: S.sheetUrl, marks: S.marks, schwab: S.schwab, market: S.market, viewsDirty: false
+  });
+}
+
+function saveBookSoon() {
+  clearTimeout(saveBookSoon._t);
+  saveBookSoon._t = setTimeout(function () {
+    var key = bookKey();
+    // Only the live book, with nothing half-saved in it.
+    if (!key || S.bookOff || S.stale || W.pending || !S.baseReport || typeof indexedDB === 'undefined') return;
+    var kept = bookNow(), opts = reportOpts();
+    // The filter it will open on, so that opens at once too.
+    if (!isUnfiltered(opts) && S.reportCache[reportKey(opts)]) kept.filtered = { key: reportKey(opts), report: S.reportCache[reportKey(opts)] };
+    kept.research = S.research || null;
+    try {
+      var row = { format: BOOK_FORMAT, tag: bookTag(true), at: Date.now(), json: JSON.stringify(kept) };
+      bookStore('readwrite', function (st) { st.put(row, key); }).catch(function () {});
+    } catch (e) {}
+  }, 1500);
+}
+
+/* Everything bootstrap sends, onto S. Used by the saved copy, the live book and Refresh alike. */
+function takeBook(d) {
+  S.reportSeq++;
+  S.reportCache = {};
+  S.bootFixed = { workbook: d.workbook, themes: d.themes, metricCatalog: d.metricCatalog, chartCatalog: d.chartCatalog,
+                  measureCatalog: d.measureCatalog, dimensionCatalog: d.dimensionCatalog, chartShapes: d.chartShapes, timezone: d.timezone };
+  S.settings = d.settings;
+  S.themes = d.themes;
+  S.metricCatalog = d.metricCatalog;
+  S.chartCatalog = d.chartCatalog;
+  S.measureCatalog = d.measureCatalog;
+  S.dimensionCatalog = d.dimensionCatalog;
+  S.chartShapes = d.chartShapes;
+  S.report = S.baseReport = d.report;
+  S.reportCache[reportKey({})] = d.report;
+  S.goals = d.goals;
+  S.yearTargets = d.yearTargets;
+  S.rateContext = { windows: d.rateWindows || [] };
+  applyTrades(d.trades);
+  S.cash = d.cash || [];
+  S.shares = d.shares || [];
+  S.watchlist = d.watchlist;
+  S.sheetUrl = d.sheetUrl;
+  S.marks = d.marks || {};
+  S.schwab = d.schwab || null;
+  if (S.schwab && S.schwab.refreshExp) {
+    // Worked out again from the clock: a kept copy's countdown is old.
+    S.schwab.msLeft = new Date(S.schwab.refreshExp).getTime() - Date.now();
+    if (S.schwab.msLeft <= 0) { S.schwab.connected = false; S.schwab.expired = true; }
+  }
+  S.market = d.market || S.market || null;
+}
+
+/* Same book? Then there is nothing to redraw. */
+function bookSignature(d) {
+  var rep = Object.assign({}, d.report); delete rep.generatedAt;
+  return JSON.stringify([rep, d.trades, d.cash, d.shares, d.goals, d.yearTargets, d.watchlist, d.settings, d.rateWindows, d.marks]);
+}
+
+/* A script can only read the spreadsheet it was created from, and being bound
+ * to the wrong one is silent otherwise: it just looks like an empty book. */
+function wrongWorkbook(data) {
+  if (!data.workbook || data.workbook.looksRight) return false;
+  $('#boot').hidden = false;
+  $('#boot').innerHTML =
+    '<div class="boot-inner" style="max-width:560px;text-align:left">' +
+    '<p style="color:var(--neg);font-weight:600">This script is attached to the wrong spreadsheet.</p>' +
+    '<p class="hint">It is bound to <strong>&ldquo;' + data.workbook.name + '&rdquo;</strong>, ' +
+    'which has no Balance Sheet, Summary Balance, Practice or Goals tab and no imported ' +
+    'trades. A script can only ever read the spreadsheet it was created from.</p>' +
+    '<p class="hint"><strong>To fix it:</strong> open your <em>Options Trading</em> ' +
+    'spreadsheet, choose <code>Extensions &rarr; Apps Script</code> from there, and paste ' +
+    'the two files into that project. Then delete any <code>_Trades</code>, ' +
+    '<code>_Shares</code>, <code>_Cash</code>, <code>_Goals</code>, ' +
+    '<code>_Watchlist</code> or <code>_Settings</code> tabs this script created inside ' +
+    '&ldquo;' + data.workbook.name + '&rdquo;.</p>' +
+    '<button class="btn btn-primary" onclick="location.reload()">Check again</button>' +
+    '</div>';
+  return true;
+}
+
+/* The first draw, from the saved copy or the live book. Runs once. */
+function openApp() {
+  S.opened = true;
+  applyTheme();
+  wireChrome();
+  wireGroups();
+  wireTrading();
+  wireCheck();
+
+  // Show the shell before rendering. If some panel then fails, you get the
+  // app plus a message rather than a spinner hiding a stack trace.
+  $('#boot').hidden = true;
+  $('#app').hidden = false;
+
+  try {
+    renderViewPicker();
+    restoreUiState();
+    wireColResets();
+    primeCalculator();
+    renderAll();
+  } catch (renderErr) {
+    toast('Loaded, but something failed to draw: ' + renderErr.message, true);
+    if (window.console) console.error(renderErr);
+  }
+}
+
+/* The live book, over whatever is on screen. `same` = it matches, so nothing is redrawn. */
+function showLiveBook(d, same) {
+  var schwab = d.schwab || S.schwab;
+  var shown = S.report;
+  takeBook(d);
+  S.schwab = schwab;
+  S.stale = null; S.staleError = '';
+  paintBookBanner(); paintSaveState(); renderSchwabAll();
+  if (same) { S.report = shown; keepReport(reportOpts(), shown); }
+  else if (isUnfiltered(reportOpts())) renderAll();
+  else { S.report = shown; renderAll(); }        // the filtered figures stay up until the new ones land
+  if (!same && !isUnfiltered(reportOpts())) reloadReport();
+  if (d.viewsDirty) scheduleViewRebuild(8000);
+  saveBookSoon();
+}
+
+/*
+ * The live book has come in behind the saved copy. Not while he is typing in a
+ * cell, and not over a change made in the meantime: those are sent first, then
+ * the book is read again with them in it.
+ */
+function settleLiveBook(d, started, tries) {
+  var a = document.activeElement;
+  if (a && a.closest && a.closest('.view.is-active') && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|button)$/.test(a.type)) {
+    a.addEventListener('blur', function () { setTimeout(function () { settleLiveBook(d, started, tries); }, 50); }, { once: true });
+    return;
+  }
+  releaseWrites();
+  if (W.started === started || (tries || 0) >= 3) {
+    var same = S.staleSig && S.staleSig === bookSignature(d);
+    S.staleSig = '';
+    showLiveBook(d, !!same);
+    return;
+  }
+  whenWritesSettle().then(function () {
+    var from = W.started;
+    return rpc('bootstrap').then(function (d2) {
+      if (!d2 || !d2.ok) throw new Error((d2 && d2.error) || 'Could not load the workbook.');
+      S.staleSig = '';
+      settleLiveBook(d2, from, (tries || 0) + 1);
+    });
+  }).catch(liveBookFailed);
+}
+
+/* While the saved copy is up, saves wait here until the live book is in. */
+function holdWrites() { W.chain = new Promise(function (resolve) { S.releaseWrites = resolve; }); }
+function releaseWrites() { if (S.releaseWrites) { S.releaseWrites(); S.releaseWrites = null; } }
+
+function liveBookFailed(err) {
+  releaseWrites();
+  S.staleError = (err && err.message) || 'The sheet did not answer.';
+  paintBookBanner(); paintSaveState();
+}
+
+function paintBookBanner() {
+  var b = $('#bookBanner');
+  b.hidden = !(S.stale && S.staleError);
+  if (b.hidden) return;
+  b.innerHTML = '';
+  appendChildren(b, [
+    el('span', { text: 'Could not reach the sheet, so this is your book as of ' + fmtStamp(new Date(S.stale).toISOString()) + '. ' + S.staleError }),
+    el('button', { class: 'btn', type: 'button', onClick: function () {
+      S.staleError = ''; paintBookBanner(); paintSaveState();
+      var from = W.started;
+      rpc('bootstrap').then(function (d) {
+        if (!d || !d.ok) throw new Error((d && d.error) || 'Could not load the workbook.');
+        settleLiveBook(d, from, 0);
+      }).catch(liveBookFailed);
+    } }, ['Try again'])
+  ]);
+}
+
+/*
+ * One trip to the sheet, not two. `ping` used to go first, to tell a dead
+ * connection from a slow book; it is now asked only when the book is late.
+ */
 function start() {
-  bootStatus('Contacting the spreadsheet\u2026');
+  bootStatus('Opening your book\u2026');
 
   if (typeof google === 'undefined' || !google.script || !google.script.run) {
     $('#boot').innerHTML = '<div class="boot-inner"><p style="color:var(--neg)">' +
@@ -4469,90 +4857,56 @@ function start() {
     return;
   }
 
-  var pingWatchdog = setTimeout(bootStalled, 20000);
+  var late = setTimeout(function () {
+    if (S.opened) return;
+    var silent = setTimeout(bootStalled, 15000);
+    rpc('ping').then(function (p) {
+      clearTimeout(silent);
+      if (S.opened) return;
+      if (!p || p.ok !== true) { bootStalled(); return; }
+      bootStatus('Reading \u201c' + p.workbookName + '\u201d\u2026');
+      setTimeout(function () { if (!S.opened) bootSlow(p); }, 20000);
+    }, function () { clearTimeout(silent); bootStalled(); });
+  }, 25000);
 
-  rpc('ping').then(function (p) {
-    clearTimeout(pingWatchdog);
-    if (!p || p.ok !== true) {
-      throw new Error((p && p.error) || 'The spreadsheet answered, but not with anything usable.');
-    }
-    if (p.isV8 === false) {
-      throw new Error('This project is still on the Rhino runtime, which Google no longer ' +
-        'runs. Set "runtimeVersion": "V8" in appsscript.json, save, and redeploy.');
-    }
-    bootStatus('Reading \u201c' + p.workbookName + '\u201d\u2026');
-    S.ping = p;
+  var started = W.started;
+  var live = rpc('bootstrap');
+  live.catch(function () {});                    // handled below; not an "unhandled rejection" meanwhile
 
-    var bootWatchdog = setTimeout(function () { bootSlow(p); }, 45000);
-    return rpc('bootstrap').then(function (data) {
-      clearTimeout(bootWatchdog);
-      return data;
-    });
-  }).then(function (data) {
-    bootStatus('Laying out your book\u2026');
-    if (!data.ok) throw new Error(data.error || 'Could not load the workbook.');
-    S.settings = data.settings;
-    S.themes = data.themes;
-    S.metricCatalog = data.metricCatalog;
-    S.chartCatalog = data.chartCatalog;
-    S.measureCatalog = data.measureCatalog;
-    S.dimensionCatalog = data.dimensionCatalog;
-    S.chartShapes = data.chartShapes;
-    S.report = data.report;
-    S.goals = data.goals;
-    S.yearTargets = data.yearTargets;
-    S.rateContext = { windows: data.rateWindows || [] };
-    S.trades = data.trades;
-    S.cash = data.cash || [];
-    S.shares = data.shares || [];
-    S.watchlist = data.watchlist;
-    S.sheetUrl = data.sheetUrl;
-    S.marks = data.marks || {};
-    S.schwab = data.schwab || null;
-    if (data.viewsDirty) scheduleViewRebuild(8000);
-
-    // A script can only read the spreadsheet it was created from, and being
-    // bound to the wrong one is silent otherwise: it just looks like an empty
-    // book. Say it plainly instead.
-    if (data.workbook && !data.workbook.looksRight) {
-      $('#boot').innerHTML =
-        '<div class="boot-inner" style="max-width:560px;text-align:left">' +
-        '<p style="color:var(--neg);font-weight:600">This script is attached to the wrong spreadsheet.</p>' +
-        '<p class="hint">It is bound to <strong>&ldquo;' + data.workbook.name + '&rdquo;</strong>, ' +
-        'which has no Balance Sheet, Summary Balance, Practice or Goals tab and no imported ' +
-        'trades. A script can only ever read the spreadsheet it was created from.</p>' +
-        '<p class="hint"><strong>To fix it:</strong> open your <em>Options Trading</em> ' +
-        'spreadsheet, choose <code>Extensions &rarr; Apps Script</code> from there, and paste ' +
-        'the two files into that project. Then delete any <code>_Trades</code>, ' +
-        '<code>_Shares</code>, <code>_Cash</code>, <code>_Goals</code>, ' +
-        '<code>_Watchlist</code> or <code>_Settings</code> tabs this script created inside ' +
-        '&ldquo;' + data.workbook.name + '&rdquo;.</p>' +
-        '<button class="btn btn-primary" onclick="location.reload()">Check again</button>' +
-        '</div>';
-      return;
-    }
-
-    applyTheme();
-    wireChrome();
-    wireGroups();
-    wireTrading();
-
-    // Show the shell before rendering. If some panel then fails, you get the
-    // app plus a message rather than a spinner hiding a stack trace.
-    $('#boot').hidden = true;
-    $('#app').hidden = false;
-
+  readBook(bookKey()).then(function (snap) {
+    if (!snap || S.opened) return;
     try {
-      renderViewPicker();
-      restoreUiState();
-      wireColResets();
-      primeCalculator();
-      renderAll();
-    } catch (renderErr) {
-      toast('Loaded, but something failed to draw: ' + renderErr.message, true);
-      if (window.console) console.error(renderErr);
+      S.staleSig = bookSignature(snap.data);
+      takeBook(snap.data);
+      if (snap.data.filtered) S.reportCache[snap.data.filtered.key] = snap.data.filtered.report;
+      if (snap.data.research) S.research = snap.data.research;
+      S.stale = snap.at;
+      holdWrites();
+      openApp();
+      paintSaveState();
+    } catch (e) {
+      // A copy that will not draw is dropped, and the page starts over from the sheet.
+      if (window.console) console.error(e);
+      window.otForgetBook().then(function () { location.reload(); });
+      return new Promise(function () {});
     }
+  }).then(function () { return live; }).then(function (data) {
+    clearTimeout(late);
+    if (!data || !data.ok) throw new Error((data && data.error) || 'Could not load the workbook.');
+    if (wrongWorkbook(data)) return;
+    if (S.opened) { settleLiveBook(data, started, 0); }
+    else {
+      bootStatus('Laying out your book\u2026');
+      takeBook(data);
+      openApp();
+      if (data.viewsDirty) scheduleViewRebuild(8000);
+      saveBookSoon();
+    }
+    // Earnings dates and estimates from the saved copy are checked again.
+    if (S.research) needResearch(true);
   }).catch(function (err) {
+    clearTimeout(late);
+    if (S.opened) { liveBookFailed(err); return; }
     $('#boot').innerHTML = '<div class="boot-inner" style="max-width:520px;text-align:left">' +
       '<p style="color:var(--neg);font-weight:600">' + (err.message || 'Something went wrong.') + '</p>' +
       '<p class="hint">If this says a function is missing, the deployed version is older than ' +
@@ -4571,6 +4925,7 @@ function renderAll() {
   renderTiles();
   renderCharts();
   renderOpenPositions();
+  renderCheck();
   renderTrades();
   renderCash();
   renderHoldings();
@@ -4579,7 +4934,8 @@ function renderAll() {
   renderWatchlist();
   renderGoals();
   renderYearTargets();
-  renderProgress();
+  // Drawn when its tab opens; hidden, it was nearly half of every redraw.
+  if (activeView() === 'progress') renderProgress();
   renderSettings();
   renderViewPicker();
   fillSymbolPickers();
@@ -4603,6 +4959,8 @@ function wireChrome() {
       if (view === 'progress') renderProgress();
       if (view === 'viewer') renderViewer();
       if (view === 'escape') renderEscape();
+      if (view === 'check') { renderCheck(); loadRollCheck(false); }
+      if (view === 'settings') { loadPriceStatus(); if ((S.schwab || {}).hasKeys) ensureAuthUrl(false); }
       if (view === 'rules') loadRules();
       if (view === 'library') loadLibrary();
     });
@@ -4614,17 +4972,13 @@ function wireChrome() {
     S.quotes = {};
     whenWritesSettle().then(function () { return rpc('bootstrap'); }).then(function (d) {
       if (!d || !d.ok) { busy(''); toast((d && d.error) || 'Could not reload.', true); return; }
-      S.reportSeq++;
-      S.report = d.report; S.goals = d.goals; applyTrades(d.trades);
-      S.yearTargets = d.yearTargets;
-      S.rateContext = { windows: d.rateWindows || [] };
-      S.cash = d.cash || []; S.shares = d.shares || [];
-      S.watchlist = d.watchlist; S.settings = d.settings;
-      if (d.schwab) { S.schwab = d.schwab; renderSchwabAll(); }
       S.ch.data = null; S.ac.data = null; S.wl.loaded = false;
+      busy('');
+      showLiveBook(d, false);
       onTradingTab(activeView());
-      renderAll(); busy(''); toast('Reloaded from the sheet.');
-    });
+      if (activeView() === 'check') loadRollCheck(true);
+      toast('Reloaded from the sheet.');
+    }, function (err) { busy(''); toast(err.message, true); });
   });
 
   // Filters
@@ -4875,10 +5229,17 @@ function currentFilters() {
 }
 
 function reloadReport() {
-  busy('Calculating…');
   var opts = currentFilters();
   opts.slim = true;
   var seq = ++S.reportSeq;
+  var kept = S.reportCache[reportKey(opts)];
+  if (kept) {
+    S.report = kept;
+    renderHeaderFigures(); renderTiles(); renderCharts(); renderOpenPositions(); renderCheck();
+    if (!S.reloads) busy('');
+    return;
+  }
+  busy('Calculating…');
   S.reloads = (S.reloads || 0) + 1;
   rpc('fetchReport', opts).then(function (report) {
     S.reloads--;
@@ -4886,7 +5247,9 @@ function reloadReport() {
     if (seq !== S.reportSeq) { if (!S.reloads) busy(''); return; }
     if (report.ok === false) { toast(report.error, true); busy(''); return; }
     S.report = report;
-    renderHeaderFigures(); renderTiles(); renderCharts(); renderOpenPositions();
+    keepReport(opts, report);
+    saveBookSoon();
+    renderHeaderFigures(); renderTiles(); renderCharts(); renderOpenPositions(); renderCheck();
     busy('');
   }, function (err) {
     S.reloads--;
@@ -5434,6 +5797,13 @@ function weeklyLow(v) {
   return v !== null && v !== undefined && isFinite(v) && Math.round(v * 10000) < WEEKLY_TARGET * 10000;
 }
 
+/* " · prices 2:58 pm ET": the oldest price on show, while the market is open. */
+function pricesAsOf() {
+  if (!marketOpenNow()) return '';
+  var at = openSymbols().map(function (s) { return (S.quotes[s] || {}).at || ''; }).filter(Boolean).sort()[0];
+  return at ? ' · prices ' + fmtQuoteTime(at) : '';
+}
+
 function renderOpenPositions() {
   var body = $('#openTable tbody');
   body.innerHTML = '';
@@ -5512,7 +5882,7 @@ function renderOpenPositions() {
 
   $('#openSummary').textContent = open.length
     ? open.length + ' open · ' + money(S.report.metrics.collateralAtRisk) +
-      ' of collateral committed · ' + money(S.report.metrics.available) + ' free'
+      ' of collateral committed · ' + money(S.report.metrics.available) + ' free' + pricesAsOf()
     : '';
 
   if (!open.length) {
@@ -7963,8 +8333,9 @@ function quoteInfo(sym) {
 
 function quoteLabel(q) {
   if (!q) return 'No price yet';
-  if (q.source === 'LIVE' && q.session === 'CLOSED') return 'Last trade from Google Finance' + (q.time ? ', ' + fmtQuoteTime(q.time) : '') + ' (market closed)';
-  if (q.source === 'LIVE') return 'Live from Google Finance (delayed up to 20 minutes)' + (q.time ? ', last trade ' + fmtQuoteTime(q.time) : '');
+  var schwab = q.provider === 'SCHWAB';
+  if (q.source === 'LIVE' && q.session === 'CLOSED') return 'Last trade from ' + (schwab ? 'Schwab' : 'Google Finance') + (q.time ? ', ' + fmtQuoteTime(q.time) : '') + ' (market closed)';
+  if (q.source === 'LIVE') return (schwab ? 'Live from Schwab' : 'Live from Google Finance (delayed up to 20 minutes)') + (q.time ? ', last trade ' + fmtQuoteTime(q.time) : '');
   if (q.source === 'MARK') return 'No market price available \u2014 your last mark' + (q.asOf ? ', ' + fmtDate(q.asOf) : '');
   return 'Market closed \u2014 last close' + (q.asOf ? ', ' + fmtDate(q.asOf) : '');
 }
@@ -7982,13 +8353,96 @@ function loadQuotes(symbols) {
   rpc('fetchQuotes', symbols).then(function (res) {
     needQuotes._busy = false;
     if (!res || !res.ok) return;
-    (symbols || []).forEach(function (sym) { S.quotes[sym] = res.quotes[sym] || { price: null }; });
-    renderOpenPositions();
-    renderHeaderFigures(); renderHoldings(); paintYearBalances(); paintProgressBalance();
-    if (S.viewerData) { paintViewerItm(S.viewerData); paintViewerResearch(S.viewerData); }
-    if ($('section.view.is-active[data-view="escape"]')) renderEscape();
+    (symbols || []).forEach(function (sym) {
+      var q = res.quotes[sym];
+      // Asked again and nothing came back: the last good price stays.
+      if (!q && S.quotes[sym] && S.quotes[sym].price) return;
+      S.quotes[sym] = q || { price: null };
+      if (!S.quotes[sym].at) S.quotes[sym].at = new Date().toISOString();
+    });
+    pricesChanged();
   }, function () { needQuotes._busy = false; });
 }
+
+/* Everything on screen that shows a price. */
+function pricesChanged() {
+  renderOpenPositions();
+  renderCheck();
+  renderHeaderFigures(); renderHoldings(); paintYearBalances(); paintProgressBalance();
+  var d = S.viewerData;
+  if (d) {
+    paintViewerItm(d); paintViewerResearch(d);
+    var q = S.quotes[String(d.underlying || '').toUpperCase()];
+    if (q && d.status === 'Open' && activeView() === 'viewer' && marketOpenNow()) tvLivePoint(d, q);
+  }
+  // Not while he is typing his own numbers into it.
+  var a = document.activeElement;
+  if (activeView() === 'escape' && !(a && a.closest && a.closest('[data-view="escape"]') && a.tagName === 'INPUT')) renderEscape();
+}
+
+/*
+ * Live prices for everything open (build 2026-12-01). They used to be fetched
+ * once, when the page loaded, so a dashboard left open showed the morning's
+ * prices at 3 pm. Now every open ticker is asked for again each minute while
+ * the market is open and the page is on screen -- one request for all of them
+ * from Schwab, or Google Finance (every two minutes) without it -- and once
+ * more after the close.
+ */
+function openSymbols() {
+  var seen = {}, r = S.report || {};
+  (r.positions || []).forEach(function (p) { if (p.outcome === 'OPEN') seen[String(p.underlying || '').toUpperCase()] = 1; });
+  (r.holdings || []).forEach(function (h) { if (h.open && h.shares > 0) seen[String(h.symbol || '').toUpperCase()] = 1; });
+  delete seen[''];
+  return Object.keys(seen);
+}
+
+function takeLiveQuotes(r) {
+  var qs = (r && r.quotes) || {};
+  Object.keys(qs).forEach(function (sym) {
+    var q = qs[sym];
+    if (!q || !(q.price > 0)) return;
+    var t = q.tradeTime ? new Date(Number(q.tradeTime)) : null;
+    var tradeDay = t && !isNaN(t.getTime()) ? t.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) : '';
+    S.quotes[sym] = {
+      price: q.price, closeyest: q.closeyest, changePct: q.changePct, high: q.high, low: q.low,
+      tradeDay: tradeDay, time: tradeDay ? t.toISOString() : '', isToday: tradeDay === r.day,
+      session: r.session === 'regular' ? 'OPEN' : 'CLOSED', source: 'LIVE', provider: 'SCHWAB', at: r.at
+    };
+  });
+}
+
+function livePricesTick() {
+  if (document.hidden || !S.opened || !S.report || livePricesTick._busy || needQuotes._busy) return;
+  if (document.body.classList.contains('ot-viewer')) return;             // someone else's book: no prices of its own
+  var syms = openSymbols();
+  if (!syms.length) return;
+  if (activeView() === 'check' && marketOpenNow()) loadRollCheck(false);   // brings prices with it
+  if (S.check.busy) return;
+  var now = Date.now(), open = marketOpenNow(), oldest = Infinity;
+  syms.forEach(function (s) { var q = S.quotes[s]; oldest = Math.min(oldest, q && q.at ? new Date(q.at).getTime() : 0); });
+  var due = open ? now - oldest > (schwabOk() ? 55000 : 115000)
+                 : oldest > 0 && marketOpenNow(new Date(oldest));        // taken during the session: get the close
+  if (!due || now < (livePricesTick._next || 0)) return;
+  // However it goes -- a refusal, a ticker nobody prices -- not again before this.
+  livePricesTick._next = now + (open ? (schwabOk() ? 50000 : 110000) : 600000);
+  livePricesTick._busy = true;
+  var viaGoogle = function () {
+    return rpc('fetchQuotes', syms).then(function (res) {
+      if (res && res.ok) syms.forEach(function (s) { if (res.quotes[s]) S.quotes[s] = res.quotes[s]; });
+      return res && res.ok;
+    });
+  };
+  (schwabOk() ? rpc('getLiveQuotes', syms).then(function (r) {
+    if (!r || !r.ok) return viaGoogle();
+    takeLiveQuotes(r);
+    return true;
+  }, viaGoogle) : viaGoogle()).then(function (ok) {
+    livePricesTick._busy = false;
+    if (ok) pricesChanged();
+  }, function () { livePricesTick._busy = false; });
+}
+setInterval(livePricesTick, 10000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) livePricesTick(); });
 
 /* ------------------------------------------------------------- trade viewer */
 
@@ -8108,17 +8562,26 @@ function renderViewer() {
   loadTradeSequence(S.viewerPid);
 }
 
+S.tvSeq = {};
 function loadTradeSequence(pid) {
   if (S.viewerData && S.viewerData.positionId === pid && S.viewerData._stamp === S.viewerStamp) {
     drawTradeSequence(S.viewerData);
     return;
   }
+  // Seen already and nothing has changed since: draw it again without asking.
+  var seen = S.tvSeq[pid];
+  if (seen && seen._stamp === S.viewerStamp && seen._day === todayIso()) {
+    S.viewerData = seen;
+    drawTradeSequence(seen);
+    return;
+  }
   busy('Loading trade…');
+  var stamp = S.viewerStamp;
   rpc('getTradeSequence', pid).then(function (res) {
     busy('');
+    if (res && res.ok) { res._stamp = stamp; res._day = todayIso(); S.tvSeq[pid] = res; }
     if (S.viewerPid !== pid) return;                 // picked another meanwhile
     if (!res.ok) { toast(res.error, true); return; }
-    res._stamp = S.viewerStamp;
     S.viewerData = res;
     drawTradeSequence(res);
   }, function (err) { busy(''); toast(err.message, true); });
@@ -8136,15 +8599,24 @@ function fmtQuoteTime(iso) {
 
 function etToday() { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); }
 
-/* Regular session in New York right now (holidays are caught by the server's session flag). */
-function marketOpenNow() {
-  var parts = new Date().toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false });
-  var dow = parts.slice(0, 3);
-  if (dow === 'Sat' || dow === 'Sun') return false;
-  var hm = /(\d+):(\d+)/.exec(parts);
-  if (!hm) return false;
-  var m = (Number(hm[1]) % 24) * 60 + Number(hm[2]);
-  return m >= 570 && m < 960;
+/* New York's clock: the day, minutes after midnight, and 1 = Monday ... 7 = Sunday. */
+function etNow(d) {
+  var now = d || new Date();
+  var parts = now.toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false });
+  var hm = /(\d+):(\d+)/.exec(parts) || [0, 0, 0];
+  return { day: now.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }),
+           min: (Number(hm[1]) % 24) * 60 + Number(hm[2]),
+           dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(parts.slice(0, 3)) + 1 };
+}
+
+/* Holidays and 1 pm closes, as the server sent them (build 2026-12-01). */
+function isMarketHoliday(iso) { return ((S.market || {}).holidays || []).indexOf(iso) !== -1; }
+function closeMinute(iso) { return ((S.market || {}).early || {})[iso] || 960; }
+
+/* Regular session in New York right now (or at `d`). */
+function marketOpenNow(d) {
+  var n = etNow(d);
+  return n.dow >= 1 && n.dow <= 5 && !isMarketHoliday(n.day) && n.min >= 570 && n.min < closeMinute(n.day);
 }
 
 /*
@@ -8216,6 +8688,8 @@ function needResearch(force) {
     if (!res || !res.ok) return;
     S.research = res;
     renderOpenPositions();
+    renderCheck();
+    saveBookSoon();
     if (S.viewerData) paintViewerResearch(S.viewerData);
     paintResearchStatus();
   }, function () { needResearch._busy = false; });
@@ -9086,7 +9560,9 @@ function openTradeModal(trade, preset) {
  * event or nothing leaves the picker on the first. `fromChooser` adds a Back
  * link to the New Position chooser.
  */
-function openRollModal(pid, fromChooser) {
+/* `preset` (from the 3 PM Check): { newExpiration, newStrike, mark, closeHint, openHint }. The hints are
+ * Schwab's quotes shown greyed in the empty boxes; the price he actually got is his to type. */
+function openRollModal(pid, fromChooser, preset) {
   if (pid && typeof pid === 'object') pid = null;
   var open = (S.report.positions || []).filter(function (p) { return p.outcome === 'OPEN'; });
   if (!open.length) { toast('You have no open positions to roll.', true); return; }
@@ -9173,11 +9649,24 @@ function openRollModal(pid, fromChooser) {
   picker.addEventListener('change', function () {
     var p = selected();
     f.newStrike.value = p.strike;
+    // Another position: what the check filled in was not for this one.
+    if (preset) {
+      preset = null;
+      f.newExpiration.value = ''; f.mark.value = '';
+      f.openPrice.placeholder = f.closePrice.placeholder = '0.00';
+    }
     recompute();
   });
   ['closePrice', 'openPrice'].forEach(function (k) { f[k].addEventListener('input', recompute); });
   unknownBox.addEventListener('change', recompute);
   f.newStrike.value = selected().strike;
+  if (preset) {
+    if (preset.newStrike) f.newStrike.value = preset.newStrike;
+    if (preset.newExpiration) f.newExpiration.value = preset.newExpiration;
+    if (preset.mark > 0) f.mark.value = (Math.round(preset.mark * 100) / 100).toFixed(2);
+    if (preset.openHint) f.openPrice.placeholder = preset.openHint;
+    if (preset.closeHint) f.closePrice.placeholder = preset.closeHint;
+  }
   recompute();
 
   openModal('Roll a position', [
@@ -12897,7 +13386,7 @@ function wirePriceSettings() {
   wireResearchSettings();
   var btn = $('#btnFillPrices');
   if (!btn) return;
-  loadPriceStatus();
+  if (activeView() === 'settings') loadPriceStatus();     // otherwise when the tab opens
   $('#priceFrom').onchange = loadPriceStatus;
   $('#priceTrigger').onchange = function () {
     var on = this.checked;
@@ -12919,7 +13408,7 @@ function wirePriceSettings() {
       if (!res || !res.ok) { toast((res && (res.stopped || res.error)) || 'Could not fetch closing prices.', true); }
       else toast(res.added + ' closing price' + (res.added === 1 ? '' : 's') + ' added' +
                  (res.leftover && res.leftover.length ? ' — press again to finish the rest.' : '.'));
-      S.tvCache = {};
+      S.tvSeq = {};
       loadPriceStatus();
     });
   };
@@ -14551,8 +15040,8 @@ function syncGroups(view) {
   var n = 0;
   $$('#tabs .tab').forEach(function (t) {
     var mine = t.getAttribute('data-group') === g;
-    if (mine) n++;
     t.classList.toggle('in-group-hidden', !mine);
+    if (mine && getComputedStyle(t).display !== 'none') n++;     // a viewer has fewer
   });
   $('#tabs').hidden = n < 2;
   document.body.classList.toggle('has-subnav', n >= 2);
@@ -14564,7 +15053,8 @@ function wireGroups() {
   $$('#groups .group').forEach(function (b) {
     b.addEventListener('click', function () {
       var g = b.getAttribute('data-group');
-      var want = S.groupLast[g] || GROUP_FIRST[g];
+      // Dashboard always opens on the dashboard, not on the last sub-tab.
+      var want = g === 'dashboard' ? GROUP_FIRST[g] : S.groupLast[g] || GROUP_FIRST[g];
       if (!$('#tabs .tab[data-view="' + want + '"][data-group="' + g + '"]')) want = GROUP_FIRST[g];
       showTab(want);
     });
@@ -14577,6 +15067,426 @@ function wireGroups() {
     });
   });
   syncGroups(activeView());
+}
+
+/* ==========================================================================
+   3 PM Check (build 2026-12-01)
+
+   Every open contract against his own rolling rules (Rules tab: "Managing
+   puts", "Deep ITM puts", "When a covered call goes ITM"), with what rolling
+   it would pay right now from Schwab's chain (getRollCheck). It says what the
+   rule says; he decides, and places the roll in thinkorswim.
+
+   The rule itself is checkRule(): plain figures in, advice out, no page and no
+   network, so it can be tested on its own.
+   ========================================================================== */
+
+S.check = { rows: {}, at: 0, busy: false, error: '', open: {} };
+
+/* What Schwab charges to roll one contract, both legs (as the Roll form counts it). */
+var ROLL_FEES = 1.32;
+
+function isoMs(iso) { var p = String(iso).split('-'); return Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+/* Calendar weeks between two dates, Monday to Monday: 0 is this week, 1 next week. */
+function weeksApart(fromIso, toIso) {
+  var monday = function (iso) { var ms = isoMs(iso); return ms - ((new Date(ms).getUTCDay() + 6) % 7) * 86400000; };
+  return Math.round((monday(toIso) - monday(fromIso)) / (7 * 86400000));
+}
+function weeksWord(n) { return n + (n === 1 ? ' week' : ' weeks'); }
+
+/* The calendar's bands: 5-10% -> 1, 10-15% -> 2, 15-20% -> 3, 20%+ -> 4; one more of each on expiration day. */
+function rollBand(itm) {
+  var x = itm + 1e-9;
+  return x >= 0.20 ? 4 : x >= 0.15 ? 3 : x >= 0.10 ? 2 : x >= 0.05 ? 1 : 0;
+}
+
+/*
+ * c: { type, strike, expiration, rolls, rollMark, recovery, basis }
+ * px: the stock now.  day: today in New York.  q: { high, low } of the session.
+ * done: that day's session has ended.
+ *
+ * Returns { level: 'past'|'act'|'watch'|'ok', head, why, itm, week, days, up }
+ *   week  the earliest calendar week (0 = this one) to roll to
+ *   days  the fewest days to expiration to roll to (calls below cost basis)
+ *   up    rolling up as well as out is wanted (calls below recovery)
+ */
+function checkRule(c, px, day, q, done) {
+  var K = c.strike, put = c.type !== 'CALL';
+  // His rule measures against the STRIKE: 1 - stock/strike for a put, stock/strike - 1 for a call.
+  var itm = put ? 1 - px / K : px / K - 1;
+  var out = { level: 'ok', head: '', why: '', itm: itm, week: null, days: null, up: false };
+  var say = function (level, head, why, more) { out.level = level; out.head = head; out.why = why; return Object.assign(out, more || {}); };
+  var p1 = function (x) { return (Math.abs(x) * 100).toFixed(1) + '%'; };
+
+  if (c.expiration < day) {
+    return say('past', 'Expired: record how it ended', 'It expired ' + fmtDate(c.expiration) + ' and is still open in your book.');
+  }
+  if (!(px > 0)) return say('watch', 'No price yet', 'Waiting for the stock price.');
+
+  var wk = weeksApart(day, c.expiration), last = c.expiration === day;
+  if (last && done) {
+    return itm > 0
+      ? say('past', 'Likely assigned', 'It closed ' + p1(itm) + ' in the money. Once Schwab confirms it, record the assignment.')
+      : say('past', 'Expired: record how it ended', 'It closed ' + p1(itm) + ' out of the money. A move after hours can still get it assigned, so check Schwab first.');
+  }
+  var dte = Math.round((isoMs(c.expiration) - isoMs(day)) / 86400000);
+  // "Would need half a day's range to get there" is the rule's test for safely out of the money.
+  var gap = Math.abs(px - K), range = q && q.high > 0 && q.low > 0 ? q.high - q.low : 0;
+  var close = range > 0 ? gap < range / 2 : gap / K < 0.01;
+  var rangeText = range > 0 ? 'today\u2019s range is ' + money(range) : 'less than 1% away';
+
+  if (put) {
+    if (last) {
+      if (itm >= -1e-9) {
+        var n = rollBand(itm) + 1;
+        return say('act', 'Roll ' + weeksWord(n) + ' out',
+          'Expires today and it is ' + (itm < 0.0005 ? 'right at the strike' : p1(itm) + ' in the money') + '. On expiration day even 1\u00a2 in the money gets rolled.', { week: n });
+      }
+      if (close) return say('act', 'Too close: roll 1 week out', 'Expires today only ' + money(gap) + ' above the strike (' + rangeText + ').', { week: 1 });
+      if (q && q.low > 0 && q.low < K) return say('watch', 'Dipped below the strike today', 'It is ' + money(gap) + ' above now, but traded as low as ' + money(q.low) + '. Your rule leans toward rolling.', { week: 1 });
+      return say('ok', 'Let it expire', money(gap) + ' above the strike, more than half of today\u2019s range. The cash is free Monday.');
+    }
+    if (itm <= 0) return say('ok', 'Leave it', p1(itm) + ' out of the money.');
+
+    // After a roll, until the final week: measured from the stock price at the roll.
+    if (c.rolls > 0 && wk >= 1 && c.rollMark > 0) {
+      var drop = 1 - px / c.rollMark;
+      var since = 'Rolled with the stock at ' + money(c.rollMark) + '; it is ' + (Math.abs(drop) < 0.0005 ? 'unchanged' : (drop > 0 ? 'down ' : 'up ') + p1(drop)) + ' since';
+      if (drop + 1e-9 < 0.05) return say('watch', 'Leave it', since + '. Under 5% down from the roll, there is nothing to do.');
+      var more = drop + 1e-9 >= 0.10 ? 2 : 1;
+      return say('act', 'Roll ' + more + ' more ' + (more === 1 ? 'week' : 'weeks'), since + '. ' + (more === 2 ? '10% or more' : '5% or more') + ' down means ' + weeksWord(more) + ' further out.', { week: wk + more });
+    }
+    var need = rollBand(itm);
+    var tail = c.rolls > 0 && wk >= 1 ? ' (No stock price was saved at the last roll, so this is measured from the strike.)' : '';
+    if (!need) return say('watch', 'Leave it', p1(itm) + ' in the money. Under 5% before expiration day, your rule is to do nothing.' + tail);
+    if (wk >= need) {
+      return say('watch', 'Already far enough out', p1(itm) + ' in the money asks for ' + (need === 4 ? '4+ weeks' : weeksWord(need)) + ' from now; this one has ' + weeksWord(wk) + '.' + tail);
+    }
+    return say('act', 'Roll to ' + (need === 4 ? '4+ weeks' : weeksWord(need)) + ' out',
+      p1(itm) + ' in the money, and it expires ' + (wk === 0 ? 'this week' : 'in ' + weeksWord(wk)) + '.' + tail, { week: need });
+  }
+
+  // Covered calls: everything turns on where the strike sits against recovery and cost basis.
+  if (!(c.recovery > 0)) {
+    return itm > 0
+      ? say('watch', 'In the money', p1(itm) + ' above the strike. No assigned shares are linked to this call, so there is no recovery price to compare it with.')
+      : say('ok', 'Leave it', p1(itm) + ' out of the money.');
+  }
+  if (K >= c.recovery - 0.005) {
+    return itm > 0
+      ? say('ok', 'Leave it', 'The strike is at your ' + money(c.recovery) + ' recovery or better, so being called away is the exit you wanted.')
+      : say('ok', last ? 'Let it expire' : 'Leave it', p1(itm) + ' out of the money.' + (last ? ' Sell the next call Monday.' : ''));
+  }
+  var under = c.basis > 0 && K < c.basis - 0.005;
+  var where = under ? 'The strike is below your ' + money(c.basis) + ' cost basis: called away here is a real loss.'
+                    : 'The strike is under your ' + money(c.recovery) + ' recovery, so being called away gives some premium back.';
+  if (last) {
+    if (px >= K || close) return say('act', 'Roll up and out', (px >= K ? 'Expires today ' + p1(itm) + ' in the money. ' : 'Expires today only ' + money(gap) + ' under the strike. ') + where, { up: true, week: 1, days: under ? 21 : null });
+    return say('ok', 'Let it expire', money(gap) + ' under the strike. Sell the next call Monday.');
+  }
+  if (px >= K) {
+    var min = under ? 21 : null, wks = under ? null : rollBand(itm);
+    var far = under ? dte >= 21 : wk >= wks;
+    var run = itm >= 0.20 ? ' It has run a long way: your rule is not to adjust mid-spike, and to wait for a 10\u201320% pullback to roll up.' : '';
+    if (far && (itm >= 0.05 || under)) {
+      return say('watch', 'Roll up only if it pays', p1(itm) + ' in the money. ' + where + ' With ' + dte + ' days left it is already far enough out.' + run, { up: true, week: wk + 1 });
+    }
+    return say('act', 'Roll up and out', p1(itm) + ' in the money. ' + where + run, { up: true, week: Math.max(wks || 0, 1), days: min });
+  }
+  if (gap / K <= 0.02) return say('watch', 'Near the strike', money(gap) + ' under. ' + where + ' If it keeps climbing, roll up and out at the touch.', { up: true, week: Math.max(wk, 1) });
+  return say('ok', 'Leave it', p1(itm) + ' out of the money.');
+}
+
+/*
+ * Which of the offered rolls the rule points to. `rolls` come from Schwab, one
+ * per expiration and strike. A credit counts if the mid still pays after fees.
+ */
+function pickRoll(c, rule, rolls, day) {
+  if (rule.level === 'ok' || rule.level === 'past' || rule.week === null) return { pick: null, none: '' };
+  var pays = function (r) { return r.listed && r.creditMid !== null && r.creditMid !== undefined && r.creditMid * 100 > ROLL_FEES; };
+  var wk = function (r) { return weeksApart(day, r.date); };
+  var same = rolls.filter(function (r) { return Math.abs(r.strike - c.strike) < 0.001; });
+  if (c.type !== 'CALL') {
+    var from = same.filter(function (r) { return wk(r) >= rule.week; });
+    if (!from.length) return { pick: null, none: 'No later date is listed that far out.' };
+    // One week paying 1-3 cents: the rule goes further out for a real credit.
+    var good = from.filter(function (r) { return pays(r) && r.creditMid > 0.03; })[0] || from.filter(pays)[0];
+    if (good) return { pick: good, none: '' };
+    if (!from.some(function (r) { return r.listed; })) return { pick: null, none: money(c.strike) + ' is not listed on those dates. Your rule: roll down to the whole dollar if it pays within 2\u20133 weeks.' };
+    return { pick: null, none: 'No credit at this strike right now. Your rule: wait and check daily (rolls get easier near expiration), or take assignment.' };
+  }
+  // Calls: up ~$1 within 2 weeks, a smaller step, the same steps to 4 weeks, then straight out.
+  var ups = rolls.filter(function (r) { return r.strike > c.strike + 0.001 && (r.strike <= c.recovery + 0.005); });
+  if (!ups.length) ups = rolls.filter(function (r) { return r.strike > c.strike + 0.001; });
+  var try1 = function (lo, hi) {
+    return ups.filter(function (r) { var w = wk(r); return w >= lo && w <= hi && pays(r); })
+      .sort(function (a, b) { return b.strike - a.strike || (a.date < b.date ? -1 : 1); })[0] || null;
+  };
+  var up = try1(1, 2) || try1(3, 4);
+  if (up) return { pick: up, none: '' };
+  if (rule.level !== 'act') return { pick: null, none: 'No credit for rolling up within 4 weeks right now.' };
+  var straight = same.filter(function (r) { return wk(r) >= rule.week && (!rule.days || r.dte >= rule.days) && pays(r); })[0];
+  if (straight) return { pick: straight, none: 'Rolling up does not pay a credit, so this is straight out' + (rule.days ? ' to 21+ days.' : '.') };
+  return { pick: null, none: 'No credit up or straight out right now. Your rule: check again at 3 PM each day; it gets easier on a dip and near expiration.' };
+}
+
+/* A Friday that is a market holiday: the contract really expires the trading day before. */
+function realExpiry(iso) {
+  var d = String(iso || '');
+  for (var i = 0; i < 4 && isMarketHoliday(d); i++) d = new Date(isoMs(d) - 86400000).toISOString().slice(0, 10);
+  return d;
+}
+
+/* Every open contract with its price, rule, and rolls. */
+function checkRows() {
+  var n = etNow(), day = n.day, done = n.min >= closeMinute(day), live = {}, basis = {};
+  (S.trades || []).forEach(function (t) {
+    if (t.isLive) live[t.positionId] = t;
+    if (t.costBasis !== null && t.costBasis !== undefined) basis[t.positionId] = t.costBasis;
+  });
+  var rank = { past: 0, act: 1, watch: 2, ok: 3 };
+  return ((S.report && S.report.positions) || []).filter(function (p) {
+    return p.outcome === 'OPEN' && (p.optionType === 'PUT' || p.optionType === 'CALL');
+  }).map(function (p) {
+    var t = live[p.positionId], g = p.group || null;
+    var c = { positionId: p.positionId, symbol: String(p.underlying || '').toUpperCase(), type: p.optionType, strike: Number(p.strike),
+              expiration: realExpiry(p.expiration), booked: p.expiration, qty: Number(p.qty) || 1, rolls: Number(p.rolls) || 0,
+              rollMark: t && t.startMark ? Number(t.startMark) : null,
+              recovery: g && p.optionType === 'CALL' ? g.assignedStrike : null,
+              basis: p.optionType === 'CALL' && basis[p.positionId] !== undefined ? basis[p.positionId] : null };
+    var q = S.quotes[c.symbol] || null;
+    // A mark he typed is not today's price: the rule waits for a real one.
+    var px = q && q.price > 0 && q.source !== 'MARK' ? q.price : null;
+    var rule = checkRule(c, px, day, q && q.isToday ? q : null, done);
+    var chain = S.check.rows[checkKey(c)] || null;
+    var res = researchFor(c.symbol);
+    var picked = chain && !chain.error ? pickRoll(c, rule, chain.rolls, day) : { pick: null, none: '' };
+    return { c: c, q: q, px: px, rule: rule, chain: chain, pick: picked.pick, none: picked.none,
+             earnings: res && res.nextEarnings && res.nextEarnings >= day ? res.nextEarnings : '' };
+  }).sort(function (a, b) {
+    return rank[a.rule.level] - rank[b.rule.level] || (a.c.expiration < b.c.expiration ? -1 : a.c.expiration > b.c.expiration ? 1 : 0) ||
+      b.rule.itm - a.rule.itm || a.c.symbol.localeCompare(b.c.symbol);
+  });
+}
+function checkKey(c) { return c.symbol + '|' + c.type + '|' + Number(c.strike).toFixed(2) + '|' + c.expiration; }
+
+/* Ask Schwab what each roll pays. Kept two minutes; `force` asks again now. */
+function loadRollCheck(force) {
+  if (!schwabOk() || S.check.busy || !S.report) return;
+  var day = etToday();
+  var items = checkRows().filter(function (r) { return r.c.expiration >= day; })
+    .map(function (r) { return { symbol: r.c.symbol, type: r.c.type, strike: r.c.strike, expiration: r.c.expiration }; });
+  if (!items.length) return;
+  var sig = items.map(checkKey).join(',');
+  if (!force && sig === S.check.sig && Date.now() - S.check.at < 115000) return;
+  S.check.busy = true;
+  paintCheckHead();
+  rpc('getRollCheck', items).then(function (res) {
+    S.check.busy = false;
+    S.check.at = Date.now(); S.check.sig = sig;
+    if (!res || !res.ok) { S.check.error = (res && res.error) || 'Schwab did not answer.'; renderCheck(); return; }
+    S.check.error = '';
+    S.check.rows = {};
+    res.rows.forEach(function (r) { S.check.rows[checkKey(r)] = r; });
+    takeLiveQuotes(res);
+    pricesChanged();
+  }, function (err) {
+    S.check.busy = false; S.check.at = Date.now(); S.check.sig = sig;
+    S.check.error = err.message;
+    renderCheck();
+  });
+}
+
+/* "3:00 pm" from minutes after midnight, and the same moment on his own clock. */
+function clockText(min) { var h = Math.floor(min / 60), m = min % 60; return ((h + 11) % 12 + 1) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); }
+function etAndLocal(min) {
+  var now = new Date(), diff = now.getHours() * 60 + now.getMinutes() - etNow(now).min;
+  if (diff > 720) diff -= 1440; if (diff < -720) diff += 1440;
+  return clockText(min) + ' ET' + (Math.abs(diff) < 2 ? '' : ' (' + clockText(((min + diff) % 1440 + 1440) % 1440) + ' your time)');
+}
+
+function paintCheckHead() {
+  var when = $('#ckWhen');
+  if (!when) return;
+  var n = etNow(), shut = closeMinute(n.day), trading = n.dow >= 1 && n.dow <= 5 && !isMarketHoliday(n.day);
+  var parts = [];
+  if (trading && n.min < shut) {
+    parts.push((shut < 960 ? 'Half day: the market closes at ' + etAndLocal(shut) + ', so check around ' + etAndLocal(720) + '.'
+                           : 'Check at ' + etAndLocal(900) + '. The market closes at ' + etAndLocal(shut) + '.'));
+  } else {
+    parts.push('The market is closed, so prices and credits are from the last session.');
+  }
+  // A Friday holiday: this week's options stop trading a day early.
+  var friday = new Date(isoMs(n.day) + (5 - (n.dow || 7)) * 86400000).toISOString().slice(0, 10);
+  if (n.dow >= 1 && n.dow < 5 && isMarketHoliday(friday)) parts.push('Friday ' + fmtDate(friday) + ' is a market holiday, so this week\u2019s options expire Thursday.');
+  when.textContent = parts.join(' ');
+  $('#ckStamp').textContent = S.check.busy ? 'Asking Schwab\u2026'
+    : S.check.at && !S.check.error ? 'Credits as of ' + fmtQuoteTime(new Date(S.check.at).toISOString()) : '';
+  $('#ckRefresh').disabled = S.check.busy;
+  $('#ckRefresh').hidden = !schwabOk();
+}
+
+/* The number on the tab: contracts the rules would act on at the latest prices. */
+function paintCheckCount(rows) {
+  var b = $('#checkCount');
+  if (!b) return;
+  var n = (rows || checkRows()).filter(function (r) { return r.rule.level === 'act' || r.rule.level === 'past'; }).length;
+  b.hidden = !n;
+  b.textContent = String(n);
+  b.title = n + (n === 1 ? ' contract' : ' contracts') + ' your rules would act on at the latest prices';
+}
+
+function creditText(x) {
+  if (x === null || x === undefined) return '\u2014';
+  var v = Math.round(x * 100) / 100;
+  return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + '$' + Math.abs(v).toFixed(2);
+}
+
+function rollChip(row, r) {
+  var c = row.c, day = etToday(), w = weeksApart(day, r.date), isPick = row.pick === r;
+  var early = row.rule.week !== null && w < row.rule.week && c.type !== 'CALL';
+  var earn = row.earnings && row.earnings <= r.date;
+  var label = fmtDate(r.date).replace(/\/\d\d$/, '');
+  if (!r.listed) return el('span', { class: 'ck-roll is-none', title: money(c.strike) + ' is not listed for ' + fmtDate(r.date) }, [
+    el('span', { class: 'ck-roll-date', text: label }), el('span', { class: 'ck-roll-val', text: 'not listed' })]);
+  var each = function (x) { return x === null || x === undefined ? '\u2014' : signedMoney(x * 100 * c.qty - ROLL_FEES * c.qty); };
+  var debit = r.credit !== null && r.credit < 0;
+  return el('button', {
+    type: 'button',
+    class: 'ck-roll' + (isPick ? ' is-pick' : '') + (early ? ' is-early' : ''),
+    title: 'Roll to ' + fmtDate(r.date) + ' at ' + money(r.strike) + '. Sell at the bid ' + money(r.bid) + ', buy back at the ask ' + money(row.chain.current.ask) +
+      '.\nFor ' + c.qty + (c.qty === 1 ? ' contract' : ' contracts') + ' after fees: ' + each(r.credit) + ' at those prices, ' + each(r.creditMid) + ' at the mid.' +
+      (r.probOtm !== null && r.probOtm !== undefined ? '\nChance it finishes out of the money: ' + Math.round(r.probOtm * 100) + '%.' : '') +
+      (earn ? '\nEarnings ' + fmtDate(row.earnings) + ' land before this date.' : '') + '\nClick to fill in the Roll form.',
+    onClick: function () { rollFromCheck(row, r); }
+  }, [
+    el('span', { class: 'ck-roll-date' }, [label + ' \u00b7 ' + (w === 0 ? 'this wk' : w + ' wk'), earn ? el('b', { class: 'ck-earn', text: ' E' }) : null]),
+    el('span', { class: 'ck-roll-val' + (r.credit > 0 ? ' pos' : debit ? ' neg' : ''), text: r.credit === null ? 'no bid' : creditText(r.credit) }),
+    el('span', { class: 'ck-roll-mid', text: 'mid ' + creditText(r.creditMid) })
+  ]);
+}
+
+function rollFromCheck(row, r) {
+  openRollModal(row.c.positionId, false, {
+    newExpiration: r ? r.date : '', newStrike: r ? r.strike : row.c.strike, mark: row.px,
+    closeHint: row.chain && row.chain.current ? 'ask ' + row.chain.current.ask.toFixed(2) + ' \u00b7 mid ' + row.chain.current.mid.toFixed(2) : '',
+    openHint: r ? 'bid ' + r.bid.toFixed(2) + ' \u00b7 mid ' + r.mid.toFixed(2) : ''
+  });
+}
+
+function checkCard(row) {
+  var c = row.c, rule = row.rule, day = etToday();
+  var dte = daysUntil(c.expiration);
+  var itmText = row.px === null || rule.level === 'past' ? '\u2014' : (Math.abs(rule.itm) * 100).toFixed(1) + '% ' + (rule.itm > 0 ? 'ITM' : 'OTM');
+  var chg = row.q && row.q.changePct !== null && row.q.changePct !== undefined && row.q.isToday ? row.q.changePct : null;
+  var wanted = rule.level === 'act' || rule.level === 'watch';
+  var showRolls = rule.level !== 'past' && (S.check.open[c.positionId] !== undefined ? S.check.open[c.positionId] : wanted && rule.week !== null);
+
+  // One expiration a week per strike (the last listed that week), nearest first.
+  var groups = [];
+  if (row.chain && !row.chain.error) {
+    var byStrike = {};
+    row.chain.rolls.forEach(function (r) {
+      var k = r.strike.toFixed(2);
+      if (!byStrike[k]) { byStrike[k] = {}; groups.push({ strike: r.strike, weeks: byStrike[k] }); }
+      var w = weeksApart(day, r.date);
+      if (w <= 6 || row.pick === r) byStrike[k][w] = row.pick && byStrike[k][w] === row.pick ? row.pick : r;
+    });
+    groups.sort(function (a, b) { return a.strike - b.strike; });
+    if (c.type === 'CALL') groups.reverse();
+  }
+
+  var notes = [];
+  if (c.booked !== c.expiration) notes.push('Your book says ' + fmtDate(c.booked) + ', a market holiday; it expires ' + fmtDate(c.expiration) + '.');
+  if (showRolls && row.none) notes.push(row.none);
+  if (row.pick) {
+    var p = row.pick;
+    if (!(p.credit > 0)) notes.push('That credit is only there near the mid; at the bid and ask it is ' + creditText(p.credit) + '.');
+    if (c.type !== 'CALL' && rule.itm >= 0.10 && p.creditMid * 100 <= 15) {
+      notes.push('It pays about ' + money(p.creditMid * 100, 0) + ' a contract. At $10\u201315, your rule says to look at assignment and covered calls instead.');
+    }
+  }
+  if (rule.level !== 'past' && c.type !== 'CALL' && rule.itm >= 0.20) notes.push('Deep in the money (20%+): see \u201cDeep ITM puts\u201d in your Rules.');
+  if (row.earnings && (row.earnings <= c.expiration || (row.pick && row.earnings <= row.pick.date))) {
+    notes.push('Earnings ' + fmtDate(row.earnings) + (row.earnings <= c.expiration ? ' land before it expires.' : ' land before the new date.'));
+  }
+  if (showRolls && row.chain && row.chain.error) notes.push('No credits: ' + row.chain.error);
+
+  return el('div', { class: 'ck-card is-' + rule.level, 'data-pid': c.positionId }, [
+    el('div', { class: 'ck-main' }, [
+      el('div', { class: 'ck-id' }, [
+        el('button', { class: 'ck-sym', type: 'button', title: 'Open this trade in the Trade Viewer', onClick: function () { openTradeViewer(c.positionId); }, text: c.symbol }),
+        el('div', { class: 'ck-sub', text: money(c.strike) + ' ' + c.type.toLowerCase() + (c.qty > 1 ? ' \u00d7' + c.qty : '') }),
+        el('div', { class: 'ck-sub', text: fmtDate(c.expiration) + ' \u00b7 ' + (dte < 0 ? 'expired' : dte === 0 ? 'today' : dte + (dte === 1 ? ' day' : ' days')) })
+      ]),
+      el('div', { class: 'ck-px', title: quoteLabel(row.q) }, [
+        el('div', { class: 'ck-num', text: row.px === null ? '\u2014' : money(row.px) }),
+        el('div', { class: 'ck-sub' + (chg > 0 ? ' pos' : chg < 0 ? ' neg' : ''), text: chg === null ? '' : signedPct(chg) + ' today' })
+      ]),
+      el('div', { class: 'ck-itm' + (rule.itm > 0 && rule.level !== 'past' ? ' neg' : ''), title: 'Measured from the strike, as your rolling rule does: ' + (c.type === 'CALL' ? 'stock \u00f7 strike \u2212 1' : '1 \u2212 stock \u00f7 strike'), text: itmText }),
+      el('div', { class: 'ck-say' }, [
+        el('div', { class: 'ck-head-line', text: rule.head }),
+        el('div', { class: 'ck-why', text: rule.why }),
+        notes.length ? el('div', { class: 'ck-notes' }, notes.map(function (n) { return el('div', { text: n }); })) : null
+      ]),
+      el('div', { class: 'ck-act' }, [
+        rule.level === 'past'
+          ? el('button', { class: 'btn btn-xs', type: 'button', onClick: function () { openCheckOutcome(c.positionId); } }, ['Record outcome'])
+          : el('button', { class: 'btn btn-xs' + (rule.level === 'act' ? ' btn-primary' : ''), type: 'button', onClick: function () { rollFromCheck(row, row.pick); } }, ['Log roll']),
+        schwabOk() ? el('button', { class: 'btn btn-ghost btn-xs', type: 'button', onClick: function () { openChart(c.symbol, { positionId: c.positionId }); } }, ['Chart']) : null,
+        groups.length ? el('button', { class: 'btn btn-ghost btn-xs', type: 'button', 'aria-expanded': showRolls ? 'true' : 'false',
+          onClick: function () { S.check.open[c.positionId] = !showRolls; renderCheck(); } }, [showRolls ? 'Hide credits' : 'Credits']) : null
+      ])
+    ]),
+    showRolls && groups.length ? el('div', { class: 'ck-rolls' }, groups.map(function (g) {
+      return el('div', { class: 'ck-roll-row' }, [
+        c.type === 'CALL' ? el('span', { class: 'ck-roll-strike', text: money(g.strike) }) : null
+      ].concat(Object.keys(g.weeks).map(Number).sort(function (a, b) { return a - b; }).map(function (w) { return rollChip(row, g.weeks[w]); })));
+    })) : null
+  ]);
+}
+
+function renderCheck() {
+  var rows = checkRows();
+  paintCheckCount(rows);
+  var box = $('#ckList');
+  if (!box || activeView() !== 'check') return;
+  paintCheckHead();
+  var note = $('#ckNote');
+  note.innerHTML = '';
+  if (!schwabOk() && rows.length) {
+    note.appendChild(el('div', { class: 'ck-banner' }, [
+      el('span', { text: schwabState() === 'expired' ? 'Your Schwab login has run out, so roll credits are off. The rules below still work.' : 'Connect Schwab to see what each roll would pay. The rules below still work.' }),
+      el('button', { class: 'btn btn-xs', type: 'button', onClick: function () { showTab('settings'); } }, ['Schwab settings'])
+    ]));
+  } else if (S.check.error && rows.length) {
+    note.appendChild(el('div', { class: 'ck-banner' }, [
+      el('span', { text: 'Could not get roll credits: ' + S.check.error }),
+      el('button', { class: 'btn btn-xs', type: 'button', onClick: function () { loadRollCheck(true); } }, ['Try again'])
+    ]));
+  }
+  box.innerHTML = '';
+  if (!rows.length) {
+    box.appendChild(el('div', { class: 'panel' }, [el('div', { class: 'empty', text: 'No open contracts to check.' })]));
+    return;
+  }
+  [['past', 'Close out in your book'], ['act', 'Your rule says roll'], ['watch', 'Keep an eye on'], ['ok', 'Nothing to do']].forEach(function (g) {
+    var mine = rows.filter(function (r) { return r.rule.level === g[0]; });
+    if (!mine.length) return;
+    box.appendChild(el('h2', { class: 'ck-group is-' + g[0] }, [g[1] + ' ', el('span', { text: String(mine.length) })]));
+    mine.forEach(function (r) { box.appendChild(checkCard(r)); });
+  });
+}
+
+/* The leg to mark Expired / Assigned: the same dialog the Trades tab opens. */
+function openCheckOutcome(pid) {
+  var t = (S.trades || []).filter(function (x) { return x.positionId === pid && x.isLive; })[0];
+  if (t) openTradeModal(t);
+}
+
+function wireCheck() {
+  $('#ckRefresh').addEventListener('click', function () { loadRollCheck(true); });
+  $('#ckRules').addEventListener('click', function () { showTab('rules'); });
 }
 
 /* ==========================================================================
@@ -14675,7 +15585,8 @@ function renderSchwabAll() {
   renderSchwabSettings();
   renderSchwabBanner();
   renderTradingGates();
-  if ((S.schwab || {}).hasKeys) ensureAuthUrl(false);
+  // The login link is fetched ahead only where a Reconnect button is showing.
+  if ((S.schwab || {}).hasKeys && (schwabState() !== 'on' || activeView() === 'settings')) ensureAuthUrl(false);
 }
 
 function renderSchwabBanner() {
@@ -15800,6 +16711,7 @@ function liveTick(force) {
 
 function applyLiveQuotes(r) {
   var qs = r.quotes || {};
+  takeLiveQuotes(r);
   // The side list: mark and today's change for every ticker that came back.
   Object.keys(qs).forEach(function (s) {
     var q = qs[s];
