@@ -2010,7 +2010,8 @@ body.ch-side-off #chListToggle { opacity: .7; }
     <p class="hint ck-foot">Press Show credits on a contract to see what each roll pays. Credits are per share at the same strike: sell the new contract
       at the bid, buy this one back at the ask. "mid" is the best to hope for; you usually fill in between. The highlighted one is where your rule points.
       <b>E</b> means earnings land before that date. This follows <button class="linkbtn" id="ckRules">your Rules</button> (Managing puts,
-      Deep ITM puts, When a covered call goes ITM), but the percentages are built in here, so editing the text there does not change them.
+      Deep ITM puts, When a covered call goes ITM), plus your covered call distances: within 25&cent; of the strike, keep an eye on it; within
+      10&cent;, roll up and out 1 week. The numbers are built in here, so editing the text there does not change them.
       It shows what your rules say; you decide, and place the roll in thinkorswim.</p>
   </section>
 
@@ -4298,6 +4299,7 @@ function write(name) {
   var args = Array.prototype.slice.call(arguments);
   W.pending++;
   if (name !== 'saveUiState') W.started++;        // where the filter bar sits is not a change to the book
+  if (name === 'saveSettings') ['dashboardMetrics', 'dashboardCharts'].forEach(function (k) { if (args[1] && args[1][k]) (S.ownLayout = S.ownLayout || {})[k] = args[1][k]; });
   paintSaveState();
   var run = W.chain.then(function () {
     return rpc.apply(null, args).then(function (res) {
@@ -4674,7 +4676,7 @@ window.otForgetBook = function () {
 /* What is kept: everything bootstrap sends, as it stands now. */
 function bookNow() {
   return Object.assign({}, S.bootFixed, {
-    ok: true, settings: S.settings, report: S.baseReport, goals: S.goals, yearTargets: S.yearTargets,
+    ok: true, settings: Object.assign({}, S.settings, S.ownLayout), report: S.baseReport, goals: S.goals, yearTargets: S.yearTargets,
     rateWindows: (S.rateContext || {}).windows || [], trades: S.trades, cash: S.cash, shares: S.shares,
     watchlist: S.watchlist, sheetUrl: S.sheetUrl, marks: S.marks, schwab: S.schwab, market: S.market, viewsDirty: false
   });
@@ -4703,7 +4705,7 @@ function takeBook(d) {
   S.reportCache = {};
   S.bootFixed = { workbook: d.workbook, themes: d.themes, metricCatalog: d.metricCatalog, chartCatalog: d.chartCatalog,
                   measureCatalog: d.measureCatalog, dimensionCatalog: d.dimensionCatalog, chartShapes: d.chartShapes, timezone: d.timezone };
-  S.settings = d.settings;
+  takeSettings(d.settings);
   S.themes = d.themes;
   S.metricCatalog = d.metricCatalog;
   S.chartCatalog = d.chartCatalog;
@@ -4775,6 +4777,7 @@ function openApp() {
   try {
     renderViewPicker();
     restoreUiState();
+    S.openedOn = JSON.stringify(defaultView());
     wireColResets();
     primeCalculator();
     renderAll();
@@ -4787,8 +4790,10 @@ function openApp() {
 /* The live book, over whatever is on screen. `same` = it matches, so nothing is redrawn. */
 function showLiveBook(d, same) {
   var schwab = d.schwab || S.schwab;
-  var shown = S.report;
+  var shown = S.report, opening = !!S.stale;
   takeBook(d);
+  // Starred, or changed, on another device since this one kept its copy.
+  if (opening && !S.barTouched && JSON.stringify(defaultView()) !== S.openedOn) { renderViewPicker(); restoreUiState(); same = false; }
   S.schwab = schwab;
   S.stale = null; S.staleError = '';
   paintBookBanner(); paintSaveState(); renderSchwabAll();
@@ -5121,6 +5126,7 @@ function wireChrome() {
  */
 function persistUiState() {
   if (S.restoring) return;
+  S.barTouched = true;
   clearTimeout(persistUiState._timer);
   persistUiState._timer = setTimeout(function () {
     var state = {
@@ -5129,6 +5135,7 @@ function persistUiState() {
       to: $('#fTo').value,
       symbol: $('#fSymbol').value,
       group: $('#fGroup').value,
+      view: $('#fView').value,
       tradeSymbol: $('#tSymbol').value,
       tradeStatus: $('#tStatus').value,
       tradeType: $('#tType').value,
@@ -5167,6 +5174,9 @@ function restoreUiState() {
   var custom = state.period === 'custom';
   $('#customRange').hidden = !custom;
   $('#customRangeTo').hidden = !custom;
+  // The view he had picked, with the filters as he left them (they may have moved since).
+  var left = viewById(S.settings, state.view);
+  if (left) { $('#fView').value = left.id; applyViewLayout(left); }
   // Older saved state held a single {key,dir}; the app now keeps one per
   // table, so only adopt the new shape and otherwise keep the defaults.
   if (state.sort && state.sort.trades) {
@@ -5583,7 +5593,7 @@ function wireDragReorder(hostSel, itemSel, idAttr, settingKey, redraw) {
     patch[settingKey] = order;
     write('saveSettings', patch).then(function (res) {
       if (!res.ok) { toast(res.error, true); return; }
-      toast('Layout saved.');
+      toast(viewKeepHint() ? 'Layout changed. ' + viewKeepHint() : 'Layout saved.');
     });
     if (redraw) redraw();
   }
@@ -5617,6 +5627,7 @@ function moveInSetting(settingKey, key, delta, redraw) {
   patch[settingKey] = list;
   write('saveSettings', patch).then(function (res) {
     if (!res.ok) toast(res.error, true);
+    else if (viewKeepHint()) toast('Layout changed. ' + viewKeepHint());
   });
 }
 
@@ -5658,7 +5669,7 @@ function removeMetricTile(key) {
       if (!res.ok) { toast(res.error, true); return; }
       // Undo matters here: removal is one click and the tile list is long
       // enough that finding the thing again in Settings is a chore.
-      toastUndo(def.label + ' removed.', function () {
+      toastUndo((def.label + ' removed. ' + viewKeepHint()).trim(), function () {
         S.settings.dashboardMetrics = (S.settings.dashboardMetrics || []).concat([key]);
         renderTiles(); renderSettings();
         write('saveSettings', { dashboardMetrics: S.settings.dashboardMetrics });
@@ -5676,7 +5687,7 @@ function removeChartCard(key) {
   write('saveSettings', { dashboardCharts: S.settings.dashboardCharts })
     .then(function (res) {
       if (!res.ok) { toast(res.error, true); return; }
-      toastUndo(def.label + ' removed.', function () {
+      toastUndo((def.label + ' removed. ' + viewKeepHint()).trim(), function () {
         S.settings.dashboardCharts = (S.settings.dashboardCharts || []).concat([key]);
         renderCharts(); renderSettings();
         write('saveSettings', { dashboardCharts: S.settings.dashboardCharts });
@@ -13668,7 +13679,9 @@ function openChartBuilder(existing) {
     }).then(function (res) {
       busy('');
       if (!res.ok) { toast(res.error, true); return; }
-      S.settings = res.settings;
+      takeSettings(res.settings);
+      // A new chart is switched on straight away, also on top of a view.
+      if (!existing && res.chart && S.settings.dashboardCharts.indexOf(res.chart.id) === -1) S.settings.dashboardCharts.push(res.chart.id);
       closeModal(gen);
       renderCharts(); renderSettings();
       toast(existing ? 'Chart updated.' : 'Chart added to your dashboard.');
@@ -13684,7 +13697,7 @@ function removeCustomChart(chart) {
   write('deleteCustomChart', chart.id).then(function (res) {
     busy('');
     if (!res.ok) { toast(res.error, true); return; }
-    S.settings = res.settings;
+    takeSettings(res.settings);
     closeModal();
     renderCharts(); renderSettings();
     toast('Chart deleted.');
@@ -13704,13 +13717,50 @@ function renderViewPicker() {
       [v.name + (v.id === defId ? ' \u2605' : '')]));
   });
   sel.value = keep;
+  if (sel.selectedIndex < 0) sel.value = '';       // the picked view was deleted
 }
 
 /** The view the dashboard should open on, or null. */
 function defaultView() {
-  var id = S.settings.defaultViewId;
-  if (!id) return null;
-  return (S.settings.views || []).filter(function (v) { return v.id === id; })[0] || null;
+  return viewById(S.settings, S.settings.defaultViewId);
+}
+
+function viewById(settings, id) {
+  return (id && ((settings || {}).views || []).filter(function (v) { return v.id === id; })[0]) || null;
+}
+
+/*
+ * Build 2026-12-03. Settings the sheet sent back, onto S.
+ *
+ * They carry the dashboard's own tiles and charts. A picked view's go over
+ * them, or the view was on screen only until the sheet answered: the picker
+ * still named it while the tiles went back to the default ones. A tile or
+ * chart he changed since picking the view stays as he left it.
+ * S.ownLayout is the dashboard's own, kept apart for the saved copy.
+ */
+function takeSettings(next) {
+  var was = S.settings, id = $('#fView').value;
+  var view = viewById(next, id), before = viewById(was, id);
+  S.settings = next;
+  S.ownLayout = { dashboardMetrics: next.dashboardMetrics, dashboardCharts: next.dashboardCharts };
+  if (!view) return;
+  [['metrics', 'dashboardMetrics'], ['charts', 'dashboardCharts']].forEach(function (k) {
+    if (!view[k[0]]) return;
+    var changed = before && before[k[0]] && JSON.stringify(was[k[1]]) !== JSON.stringify(before[k[0]]);
+    next[k[1]] = (changed ? was[k[1]] : view[k[0]]).slice();
+  });
+}
+
+/* A layout change is not saved into the view on screen; reopening on that view would undo it without a word. */
+function viewKeepHint() {
+  var v = viewById(S.settings, $('#fView').value);
+  return v ? 'To keep this in \u201c' + v.name + '\u201d, press Save this view.' : '';
+}
+
+/** A view's tiles and charts, without its filters. */
+function applyViewLayout(view) {
+  if (view.metrics) S.settings.dashboardMetrics = view.metrics.slice();
+  if (view.charts) S.settings.dashboardCharts = view.charts.slice();
 }
 
 /** Put a view's filters and layout on screen. No reload, no toast. */
@@ -13727,13 +13777,12 @@ function applyViewFilters(view) {
   $('#customRangeTo').hidden = !custom;
   S.restoring = false;
 
-  if (view.metrics) S.settings.dashboardMetrics = view.metrics;
-  if (view.charts) S.settings.dashboardCharts = view.charts;
+  applyViewLayout(view);
 }
 
 function applyView(id) {
-  if (!id) return;
-  var view = (S.settings.views || []).filter(function (v) { return v.id === id; })[0];
+  if (!id) { persistUiState(); return; }
+  var view = viewById(S.settings, id);
   if (!view) return;
 
   applyViewFilters(view);
@@ -13755,7 +13804,7 @@ function toggleDefaultView(view) {
   write('setDefaultView', view.id).then(function (res) {
     busy('');
     if (!res.ok) { toast(res.error, true); return; }
-    S.settings = res.settings;
+    takeSettings(res.settings);
     renderSettings();
     renderViewPicker();
     toast(res.defaultViewId
@@ -13888,10 +13937,12 @@ function openSaveView() {
     }).then(function (res) {
       busy('');
       if (!res.ok) { toast(res.error, true); return; }
-      S.settings = res.settings;
+      takeSettings(res.settings);
       closeModal(gen);
       renderViewPicker();
       $('#fView').value = res.view.id;
+      applyViewLayout(res.view);
+      persistUiState();
       renderSettings();
       toast(id ? 'Updated \u201c' + res.view.name + '\u201d.'
                : 'Saved as \u201c' + res.view.name + '\u201d.');
@@ -13903,8 +13954,8 @@ function removeView(view) {
   if (!confirm('Delete the view "' + view.name + '"?')) return;
   write('deleteView', view.id).then(function (res) {
     if (!res.ok) { toast(res.error, true); return; }
-    S.settings = res.settings;
-    renderViewPicker(); renderSettings();
+    takeSettings(res.settings);
+    renderViewPicker(); renderTiles(); renderCharts(); renderSettings();
     toast('View deleted.');
   });
 }
@@ -15136,6 +15187,9 @@ function rollBand(itm) {
   return x >= 0.20 ? 4 : x >= 0.15 ? 3 : x >= 0.10 ? 2 : x >= 0.05 ? 1 : 0;
 }
 
+/* His covered-call distances (build 2026-12-03), in dollars from the strike: watch it, and roll it. */
+var CALL_WATCH = 0.25, CALL_ROLL = 0.10;
+
 /*
  * c: { type, strike, expiration, rolls, rollMark, recovery, basis }
  * px: the stock now.  day: today in New York.  q: { high, low } of the session.
@@ -15145,6 +15199,7 @@ function rollBand(itm) {
  *   week  the earliest calendar week (0 = this one) to roll to
  *   days  the fewest days to expiration to roll to (calls below cost basis)
  *   up    rolling up as well as out is wanted (calls below recovery)
+ *   next  one week past its own expiration comes first (calls within 10 cents)
  */
 function checkRule(c, px, day, q, done) {
   var K = c.strike, put = c.type !== 'CALL';
@@ -15203,12 +15258,21 @@ function checkRule(c, px, day, q, done) {
   }
 
   // Covered calls: everything turns on where the strike sits against recovery and cost basis.
+  // Within 25 cents of the strike, either side, one is never "nothing to do"; within 10 it rolls.
+  var watchIt = gap <= CALL_WATCH + 1e-6, rollIt = gap <= CALL_ROLL + 1e-6;
+  var away = gap < 0.005 ? 'Right at the strike. ' : money(gap) + (px > K ? ' over the strike. ' : ' under the strike. ');
   if (!(c.recovery > 0)) {
+    var loose = 'No assigned shares are linked to this call, so there is no recovery price to compare it with.';
+    if (rollIt) return say('act', 'Roll up and out 1 week', away + loose, { up: true, week: wk + 1, next: true });
+    if (watchIt && itm <= 0) return say('watch', 'Near the strike', away + loose);
     return itm > 0
       ? say('watch', 'In the money', p1(itm) + ' above the strike. No assigned shares are linked to this call, so there is no recovery price to compare it with.')
       : say('ok', 'Leave it', p1(itm) + ' out of the money.');
   }
   if (K >= c.recovery - 0.005) {
+    if (watchIt) {
+      return say('watch', 'Near the strike', away + 'It is at your ' + money(c.recovery) + ' recovery or better, so being called away is the exit you wanted. Roll up and out only if you would rather keep the shares.', { up: true, week: wk + 1, next: true });
+    }
     return itm > 0
       ? say('ok', 'Leave it', 'The strike is at your ' + money(c.recovery) + ' recovery or better, so being called away is the exit you wanted.')
       : say('ok', last ? 'Let it expire' : 'Leave it', p1(itm) + ' out of the money.' + (last ? ' Sell the next call Monday.' : ''));
@@ -15216,8 +15280,12 @@ function checkRule(c, px, day, q, done) {
   var under = c.basis > 0 && K < c.basis - 0.005;
   var where = under ? 'The strike is below your ' + money(c.basis) + ' cost basis: called away here is a real loss.'
                     : 'The strike is under your ' + money(c.recovery) + ' recovery, so being called away gives some premium back.';
+  if (rollIt) {
+    return say('act', 'Roll up and out 1 week', (last ? 'Expires today. ' : '') + away + where, { up: true, week: wk + 1, days: under ? 21 : null, next: true });
+  }
   if (last) {
     if (px >= K || close) return say('act', 'Roll up and out', (px >= K ? 'Expires today ' + p1(itm) + ' in the money. ' : 'Expires today only ' + money(gap) + ' under the strike. ') + where, { up: true, week: 1, days: under ? 21 : null });
+    if (watchIt) return say('watch', 'Near the strike', 'Expires today. ' + away + where + ' Within 10\u00a2, roll it up and out 1 week.', { up: true, week: 1, next: true });
     return say('ok', 'Let it expire', money(gap) + ' under the strike. Sell the next call Monday.');
   }
   if (px >= K) {
@@ -15233,7 +15301,7 @@ function checkRule(c, px, day, q, done) {
     }
     return say('act', 'Roll up and out', p1(itm) + ' in the money. ' + where + run, { up: true, week: Math.max(wks || 0, 1), days: min });
   }
-  if (gap / K <= 0.02) return say('watch', 'Near the strike', money(gap) + ' under. ' + where + ' If it keeps climbing, roll up and out at the touch.', { up: true, week: Math.max(wk, 1) });
+  if (watchIt || gap / K <= 0.02) return say('watch', 'Near the strike', away + where + ' Within 10\u00a2, roll it up and out 1 week.', { up: true, week: wk + 1, next: true });
   return say('ok', 'Leave it', p1(itm) + ' out of the money.');
 }
 
@@ -15282,7 +15350,8 @@ function pickRoll(c, rule, rolls, day) {
     return ups.filter(function (r) { var w = wk(r); return w >= lo && w <= hi && pays(r); })
       .sort(function (a, b) { return b.strike - a.strike || (a.date < b.date ? -1 : 1); })[0] || null;
   };
-  var up = try1(1, 2) || try1(3, 4);
+  var on = weeksApart(day, c.expiration) + 1;
+  var up = (rule.next && try1(on, on)) || try1(1, 2) || try1(3, 4);
   if (up) return { pick: up, none: '' };
   if (rule.level !== 'act') return { pick: null, none: 'No credit for rolling up within 4 weeks right now.' };
   var straight = same.filter(function (r) { return wk(r) >= rule.week && (!rule.days || r.dte >= rule.days) && pays(r); })[0];
